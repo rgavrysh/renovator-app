@@ -39,6 +39,13 @@ interface Config {
     secret: string;
     storagePath: string;
   };
+  /**
+   * Plain config flag (not Unleash) gating the reporting endpoints.
+   * Disabled unless REPORTS_ENABLED is exactly the string "true".
+   */
+  reports: {
+    enabled: boolean;
+  };
 }
 
 const config: Config = {
@@ -77,6 +84,9 @@ const config: Config = {
     baseUrl: process.env.FILE_STORAGE_BASE_URL || 'http://localhost:4000/files',
     secret: process.env.FILE_STORAGE_SECRET || 'default-secret-change-in-production',
     storagePath: process.env.FILE_STORAGE_PATH || './uploads',
+  },
+  reports: {
+    enabled: process.env.REPORTS_ENABLED === 'true',
   },
 };
 

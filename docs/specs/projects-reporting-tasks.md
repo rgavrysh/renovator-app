@@ -440,7 +440,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
 
 ## Phase 2 — Backend report services and endpoints
 
-- [ ] **T15. Add a `reports` config section with a disabled-by-default flag**
+- [x] **T15. Add a `reports` config section with a disabled-by-default flag**
   - **Spec reference:** §6 X-4 (enabling additive wiring); non-breaking strategy for T17, T19
   - **Depends on:** none
   - **Files touched:**
