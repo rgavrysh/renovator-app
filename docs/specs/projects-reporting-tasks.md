@@ -312,7 +312,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New module, no callers. `MilestoneList.tsx` is not touched, so the frontend's current status-based overdue check is left exactly as-is (see optional O2).
   - **Out of scope:** Changing `MilestoneList`'s overdue check (O2); writing `MilestoneStatus.OVERDUE` (§7 recommendation, deferred).
 
-- [ ] **T12. Pure progress metrics**
+- [x] **T12. Pure progress metrics**
+  - **Implementation note:** exports `milestoneCountProgress`, `costWeightedProgress` and a convenience `computeProgress` that returns the `ProjectProgress` contract shape (both percents plus the milestone counts). `costWeightedProgress` returns a percent (D3's ratio times 100), **unrounded** (the UI formats it; only the count measure rounds, because that rounding is inherited from the dashboard), and `null` for any non-positive `totalEstimated`, not just zero, consistent with T10. Inputs are `{ status, actualCost }` per milestone, where `actualCost` is the §3 milestone actual computed by the caller (T16); the Unassigned bucket has no status and must not be passed in. Only `status === 'completed'` counts as finished. The small money-coercion helper is duplicated privately from `money.ts` rather than exporting it, to stay inside this task's file list; T16 may consolidate. `MilestoneStatus` enum members are assignable to the input's `status` type (checked with a throwaway compile).
   - **Spec reference:** §4 PR-4; §7 "Add cost-weighted progress"
   - **Depends on:** T9, T10
   - **Files touched:**
