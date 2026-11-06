@@ -190,7 +190,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** Nullable additive column. Existing rows read `null` and fall back to `created_at` at read time, so no historical row loses its place on the time axis.
   - **Out of scope:** Route plumbing (T5), form field (T6), the `created_at` fallback itself (T13).
 
-- [ ] **T5. Accept and return `expenseDate` through BudgetService and the budget-items routes**
+- [x] **T5. Accept and return `expenseDate` through BudgetService and the budget-items routes**
+  - **Implementation note:** validation is layered. The routes parse strings and return `400 { error: 'Invalid date format' }`; `BudgetService` additionally throws `Invalid expense date` for an invalid `Date` object, which is what the service-level test `should reject a malformed expenseDate` exercises. On update, `null`/`""` clears the date and an omitted key leaves it untouched. The route 400 paths have no permanent test (`routes/budgets.test.ts` is outside this task's file list); they were verified once with a throwaway supertest file that was not committed.
   - **Spec reference:** §2 DM-2
   - **Depends on:** T4
   - **Files touched:**

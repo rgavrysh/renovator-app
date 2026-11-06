@@ -180,3 +180,36 @@ Base paths:
 - The `orderIndex` field allows manual ordering of milestones with the same target date
 - Completing a milestone automatically sets the `completedDate` to the current date
 - Users can only access milestones for projects they own
+
+## Budget Item Routes
+
+Only the budget-item date field is documented here; see `routes/budgets.ts` for the full budget API.
+
+### Endpoints
+
+#### Add Budget Item
+- **POST** `/api/budgets/:budgetId/items`
+- **Body** (excerpt):
+  ```json
+  {
+    "name": "Tiles",
+    "category": "materials",
+    "actualCost": 300,
+    "expenseDate": "2024-05-10" // optional, date string (YYYY-MM-DD)
+  }
+  ```
+- **Response**: `201 Created` with the budget item
+- **Errors**:
+  - `400` - `{ "error": "Invalid date format" }` when `expenseDate` is present but not a valid date string
+
+#### Update Budget Item
+- **PUT** `/api/budget-items/:id`
+- **Body**: Any subset of budget item fields. `expenseDate` may be set to a date string, or to `null` (or `""`) to clear it; omitting it leaves the stored value unchanged.
+- **Response**: `200 OK` with the updated budget item
+- **Errors**:
+  - `400` - `{ "error": "Invalid date format" }` for an invalid `expenseDate`
+
+### Notes
+- `expenseDate` only positions an expense on the time axis in reports. It never affects any budget total.
+- When `expenseDate` is blank, reports fall back to the item's creation date (`createdAt`) at read time.
+- Like other `date` columns, `expenseDate` is returned as a `YYYY-MM-DD` string.

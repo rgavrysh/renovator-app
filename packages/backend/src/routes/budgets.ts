@@ -8,6 +8,25 @@ const router = Router();
 const budgetService = new BudgetService();
 const projectService = new ProjectService();
 
+type ParsedExpenseDate =
+  | { valid: true; value: Date | null | undefined }
+  | { valid: false };
+
+/**
+ * Parse an optional expense date from a request body.
+ * Absent -> undefined; null or '' -> null (clears on update); otherwise a
+ * date string that must parse to a real date.
+ */
+function parseExpenseDate(value: unknown): ParsedExpenseDate {
+  if (value === undefined) return { valid: true, value: undefined };
+  if (value === null || value === '') return { valid: true, value: null };
+  if (typeof value !== 'string') return { valid: false };
+
+  const parsed = new Date(value);
+  if (isNaN(parsed.getTime())) return { valid: false };
+  return { valid: true, value: parsed };
+}
+
 /**
  * POST /api/projects/:projectId/budget
  * Create a budget for a project
@@ -145,7 +164,7 @@ router.delete('/:projectId/budget', authenticate, async (req: Request, res: Resp
 router.post('/:budgetId/items', authenticate, async (req: Request, res: Response) => {
   try {
     const { budgetId } = req.params;
-    const { name, category, customCategory, actualCost, notes, milestoneId } = req.body;
+    const { name, category, customCategory, actualCost, expenseDate, notes, milestoneId } = req.body;
 
     // Validate required fields
     if (!name || !category) {
@@ -163,6 +182,12 @@ router.post('/:budgetId/items', authenticate, async (req: Request, res: Response
 
     if (actualCost !== undefined && (typeof actualCost !== 'number' || actualCost < 0)) {
       res.status(400).json({ error: 'actualCost must be a non-negative number' });
+      return;
+    }
+
+    const parsedExpenseDate = parseExpenseDate(expenseDate);
+    if (!parsedExpenseDate.valid) {
+      res.status(400).json({ error: 'Invalid date format' });
       return;
     }
 
@@ -184,6 +209,7 @@ router.post('/:budgetId/items', authenticate, async (req: Request, res: Response
       category,
       customCategory,
       actualCost,
+      expenseDate: parsedExpenseDate.value,
       notes,
       milestoneId,
     });
@@ -202,7 +228,7 @@ router.post('/:budgetId/items', authenticate, async (req: Request, res: Response
 router.put('/budget-items/:id', authenticate, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, category, customCategory, actualCost, notes, milestoneId } = req.body;
+    const { name, category, customCategory, actualCost, expenseDate, notes, milestoneId } = req.body;
 
     const updateData: any = {};
 
@@ -226,6 +252,16 @@ router.put('/budget-items/:id', authenticate, async (req: Request, res: Response
         return;
       }
       updateData.actualCost = actualCost;
+    }
+
+    // Expense date: null/'' clears it, otherwise it must parse to a real date
+    const parsedExpenseDate = parseExpenseDate(expenseDate);
+    if (!parsedExpenseDate.valid) {
+      res.status(400).json({ error: 'Invalid date format' });
+      return;
+    }
+    if (parsedExpenseDate.value !== undefined) {
+      updateData.expenseDate = parsedExpenseDate.value;
     }
 
     // Get budget item to verify ownership

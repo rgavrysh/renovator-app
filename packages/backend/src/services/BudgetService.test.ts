@@ -226,6 +226,102 @@ describe('BudgetService', () => {
     });
   });
 
+  describe('expenseDate (DM-2)', () => {
+    let budgetId: string;
+
+    // `date` columns hydrate as 'YYYY-MM-DD' strings; tolerate a Date too.
+    const asYmd = (value: unknown): string | null =>
+      value == null
+        ? null
+        : value instanceof Date
+          ? value.toISOString().slice(0, 10)
+          : String(value).slice(0, 10);
+
+    const reloadItem = async (itemId: string) => {
+      const budget = await budgetService.getBudget(testProjectId);
+      return budget.items.find((i) => i.id === itemId)!;
+    };
+
+    beforeEach(async () => {
+      const budget = await budgetService.createBudget(testProjectId);
+      budgetId = budget.id;
+    });
+
+    test('should persist expenseDate on a budget item', async () => {
+      const item = await budgetService.addBudgetItem(budgetId, {
+        name: 'Tiles',
+        category: BudgetCategory.MATERIALS,
+        actualCost: 300,
+        expenseDate: new Date('2024-05-10'),
+      });
+
+      expect(asYmd((await reloadItem(item.id)).expenseDate)).toBe('2024-05-10');
+    });
+
+    test('should default expenseDate to null when omitted', async () => {
+      const item = await budgetService.addBudgetItem(budgetId, {
+        name: 'Tiles',
+        category: BudgetCategory.MATERIALS,
+        actualCost: 300,
+      });
+
+      expect((await reloadItem(item.id)).expenseDate).toBeNull();
+    });
+
+    test('should reject a malformed expenseDate', async () => {
+      await expect(
+        budgetService.addBudgetItem(budgetId, {
+          name: 'Tiles',
+          category: BudgetCategory.MATERIALS,
+          expenseDate: new Date('not-a-date'),
+        })
+      ).rejects.toThrow('Invalid expense date');
+
+      const item = await budgetService.addBudgetItem(budgetId, {
+        name: 'Tiles',
+        category: BudgetCategory.MATERIALS,
+      });
+      await expect(
+        budgetService.updateBudgetItem(item.id, { expenseDate: new Date('not-a-date') })
+      ).rejects.toThrow('Invalid expense date');
+    });
+
+    test('should set, change and clear expenseDate on update', async () => {
+      const item = await budgetService.addBudgetItem(budgetId, {
+        name: 'Tiles',
+        category: BudgetCategory.MATERIALS,
+      });
+
+      await budgetService.updateBudgetItem(item.id, { expenseDate: new Date('2024-06-01') });
+      expect(asYmd((await reloadItem(item.id)).expenseDate)).toBe('2024-06-01');
+
+      // An update that omits expenseDate leaves it untouched
+      await budgetService.updateBudgetItem(item.id, { notes: 'note' });
+      expect(asYmd((await reloadItem(item.id)).expenseDate)).toBe('2024-06-01');
+
+      await budgetService.updateBudgetItem(item.id, { expenseDate: null });
+      expect((await reloadItem(item.id)).expenseDate).toBeNull();
+    });
+
+    test('should not affect budget totals', async () => {
+      await budgetService.addBudgetItem(budgetId, {
+        name: 'Dated',
+        category: BudgetCategory.MATERIALS,
+        actualCost: 300,
+        expenseDate: new Date('2024-05-10'),
+      });
+      await budgetService.addBudgetItem(budgetId, {
+        name: 'Undated',
+        category: BudgetCategory.LABOR,
+        actualCost: 200,
+      });
+
+      const budget = await budgetService.getBudget(testProjectId);
+      expect(Number(budget.totalActual)).toBe(500);
+      expect(Number(budget.totalActualFromItems)).toBe(500);
+    });
+  });
+
   describe('updateBudgetItem', () => {
     let budgetId: string;
     let itemId: string;
