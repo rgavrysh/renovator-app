@@ -221,8 +221,10 @@ export interface BurndownPoint {
 export interface BurndownSeries {
   /**
    * Planned money line: `totalEstimated` at start date, straight down to zero
-   * at estimated end date (§1 baseline). Clamped at zero past the end date.
-   * Empty when the project lacks a start or estimated end date.
+   * at estimated end date (§1 baseline). Clamped at zero past the end date: when
+   * `today` is later, a `{ today, 0 }` point extends the line. Empty when the
+   * project lacks a start or estimated end date, has no positive estimate (no
+   * budget set), or its end date is not after its start.
    */
   planned: BurndownPoint[];
 
@@ -231,11 +233,17 @@ export interface BurndownSeries {
    * (budget items on `expense_date`, falling back to `created_at` per DM-2,
    * plus tasks on `completed_date`). Excludes incomplete tasks (DM-3), so it
    * ends at `totalEstimated - realizedToDate`, not at the committed total.
-   * Empty when there is no dated spend (PR-10).
+   * Not clamped: a negative value means the project is over its estimate.
+   * Empty when there is no budget set (no positive estimate) or no non-zero
+   * dated spend (PR-10).
    */
   actualRemaining: BurndownPoint[];
 
-  /** PR-7 / D4 default view: tasks not yet completed, over time. */
+  /**
+   * PR-7 / D4 default view: tasks not yet completed, over time. This and
+   * `remainingTaskValue` share identical dates, and are empty together when no
+   * task has a `completed_date`.
+   */
   remainingTaskCount: BurndownPoint[];
 
   /** PR-7 / D4: summed `actual_price` of tasks not yet completed, over time. */

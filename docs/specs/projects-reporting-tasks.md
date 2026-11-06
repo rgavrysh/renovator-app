@@ -332,7 +332,16 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New module, no callers. `MilestoneService.calculateProgress` is duplicated rather than refactored, so the existing dashboard progress path and its tests are untouched.
   - **Out of scope:** Estimate-at-completion forecast (optional O1); per-milestone task progress rollup (T16).
 
-- [ ] **T13. Pure burndown series builder**
+- [x] **T13. Pure burndown series builder**
+  - **Decision (Opus consult, maintainer-approved, T13):** the plan left gaps; this design was recommended and approved. Exports `buildPlannedLine(totalEstimated, start, end, today?)`, `buildActualRemainingLine(totalEstimated, tasks, budgetItems, start, today)`, `buildRemainingTaskLines(tasks, start, today)` (both D4 series in one pass, identical dates) and a top-level `buildBurndown(input): BurndownSeries`. Rules:
+    - **Planned clamp:** `buildPlannedLine` takes an optional `today`; when it is past the end date a `{ today, 0 }` point is added (the plan's signature had no `today`, so this is how the clamp test is met). `[]` when start/end is missing or invalid, end is not after start, or the estimate is not positive.
+    - **Event lines** (actual remaining, task count, task value): events grouped per calendar day, ascending; a start anchor only when the start is valid and strictly before the first event (spend before the start gets no anchor); last value carried forward to `today` when `today` is later; events are never cut off at `today`, so the actual line ends at `totalEstimated - realizedToDate` (T10).
+    - **Overspend:** `actualRemaining` is **not clamped** and goes negative; a negative cost (refund) raises it. Zero-amount events are dropped so they cannot create a flat non-empty line.
+    - **Task lines:** start from ALL tasks (count; sum of `actualPrice`), step down at each `completedDate`, end at the incomplete tasks. "Completed" = has a `completedDate` (as in T10), not a status. Both lines are `[]` together when no task has a `completedDate`.
+    - **Empty states:** `actualRemaining` is `[]` with no positive estimate or no non-zero dated spend. A missing start/end only empties `planned`; the data-driven lines are still built.
+    - **`today`:** `buildBurndown` returns `todayMarker` as normalized `YYYY-MM-DD` and throws `RangeError` for a missing/invalid `today` (a caller bug, not a data state). The individual builders treat an invalid `today` as "no carry-forward".
+    - Date/money helpers are private copies (same calendar-day convention as `schedule.ts`) to stay inside the file list. `contracts.ts` got a comment-only update documenting the clamp, the no-budget empty case, and the negative-value meaning.
+  - **Notes for later tasks:** (1) The four lines do not share a date grid, so the T24/T32/T33 charts must use a **time/day-number X axis with one shared domain**, not a categorical axis, or points and the `ReferenceLine x={today}` marker will be misplaced. (2) A reopened task keeps its `completedDate` (`TaskService.updateTask` never clears it), so it still counts as completed here and in T10; consistent but arguably wrong, and out of scope. (3) Cumulative subtraction can differ from T10's sums by float noise; compare with `toBeCloseTo`.
   - **Spec reference:** §4 PR-6, PR-7; §1 "Burndown baseline"; §2 DM-2, DM-3
   - **Depends on:** T9, T10
   - **Files touched:**
