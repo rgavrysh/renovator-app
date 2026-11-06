@@ -206,7 +206,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** Optional input field; budget totals are untouched, so `BudgetService.test.ts`'s existing total and alert assertions pass unchanged.
   - **Out of scope:** Form field (T6), burndown series construction (T13).
 
-- [ ] **T6. Add the expense date field to the budget item form**
+- [x] **T6. Add the expense date field to the budget item form**
+  - **Decision (T3 precedent applied, not separately approved):** "omits `expenseDate` when left blank" holds for create mode and for edit mode on an item that had no date. In **edit mode, when the item had a date and the field is blanked, the form submits `expenseDate: null`**, because `PUT` ignores an omitted key (T5) and the date could otherwise never be cleared from the UI. Same reasoning and mechanism as T3's area field. Extra tests: `it('sends null to clear a previously set expense date')`, `it('omits expenseDate on edit when the item never had one and it is left blank')`, `it('pre-populates expenseDate from the item being edited')`. The label "Expense Date" was chosen so it cannot match the existing `/cost/i`, `/notes/i`, `/category/i` label queries.
   - **Spec reference:** §2 DM-2
   - **Depends on:** T5
   - **⚠️ Depends on T5 — do not commit/push before T5 lands.** Same reason as T3: the backend would drop the value, making the field misleading rather than merely inert.
