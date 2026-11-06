@@ -16,6 +16,7 @@ export interface CreateProjectInput {
   clientEmail?: string;
   clientPhone?: string;
   description?: string;
+  areaSqm?: number | null;
   startDate: Date;
   estimatedEndDate: Date;
   ownerId: string;
@@ -28,6 +29,7 @@ export interface UpdateProjectInput {
   clientEmail?: string;
   clientPhone?: string;
   description?: string;
+  areaSqm?: number | null;
   startDate?: Date;
   estimatedEndDate?: Date;
   actualEndDate?: Date;
@@ -57,6 +59,7 @@ export class ProjectService {
       clientEmail: data.clientEmail,
       clientPhone: data.clientPhone,
       description: data.description,
+      areaSqm: data.areaSqm ?? undefined,
       startDate: data.startDate,
       estimatedEndDate: data.estimatedEndDate,
       ownerId: data.ownerId,

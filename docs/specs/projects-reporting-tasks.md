@@ -140,7 +140,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** Nullable additive column; no existing query selects it, and every existing row reads `null`. Because `synchronize: true` in development, verify the hand-written SQL matches what TypeORM emits for this decorator (`ALTER TABLE "projects" ADD "area_sqm" numeric(10,2)`) so dev and production schemas stay identical.
   - **Out of scope:** Service/route plumbing (T2), the form field (T3), any reporting use of the value (T14, T18).
 
-- [ ] **T2. Accept and return `areaSqm` through ProjectService and the projects routes**
+- [x] **T2. Accept and return `areaSqm` through ProjectService and the projects routes**
+  - **Implementation note:** `projects.test.ts` previously called the service directly; the new `areaSqm (DM-1)` cases drive the real router via supertest with only `authenticate` stubbed (same pattern as `documents.test.ts`). `decimal` columns come back from `pg` as strings (like `Task.price`), so `areaSqm` is serialized as e.g. `"85.50"`; consumers (T3, T14) must coerce with `Number()`.
   - **Spec reference:** §2 DM-1
   - **Depends on:** T1
   - **Files touched:**

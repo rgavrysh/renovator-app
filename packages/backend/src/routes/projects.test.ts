@@ -1,9 +1,25 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import request from 'supertest';
+import express, { Request, Response, NextFunction } from 'express';
 import { AppDataSource } from '../config/database';
 import { ProjectService } from '../services/ProjectService';
 import { ProjectStatus } from '../entities/Project';
 import { User } from '../entities/User';
 import { Project } from '../entities/Project';
+
+// Stub only authentication; routes, service and database are real.
+const authState = vi.hoisted(() => ({ userId: '' }));
+vi.mock('../middleware', () => ({
+  authenticate: (req: Request, _res: Response, next: NextFunction) => {
+    req.userId = authState.userId;
+    next();
+  },
+}));
+
+const projectRoutes = await import('./projects').then((m) => m.default);
+const app = express();
+app.use(express.json());
+app.use('/api/projects', projectRoutes);
 
 describe('Project Routes Integration', () => {
   let projectService: ProjectService;
@@ -25,6 +41,7 @@ describe('Project Routes Integration', () => {
     });
     const savedUser = await userRepo.save(testUser);
     testUserId = savedUser.id;
+    authState.userId = savedUser.id;
 
     projectService = new ProjectService();
   });
@@ -32,6 +49,8 @@ describe('Project Routes Integration', () => {
   afterAll(async () => {
     // Clean up test user
     if (testUserId) {
+      // Projects reference the user, so remove them first
+      await AppDataSource.getRepository(Project).delete({ ownerId: testUserId });
       const userRepo = AppDataSource.getRepository(User);
       await userRepo.delete({ id: testUserId });
     }
@@ -212,6 +231,89 @@ describe('Project Routes Integration', () => {
       await expect(
         projectService.getProject('00000000-0000-0000-0000-000000000000', testUserId)
       ).rejects.toThrow('Project not found');
+    });
+  });
+
+  describe('areaSqm (DM-1)', () => {
+    const validBody = {
+      name: 'Area Project',
+      clientName: 'Client',
+      startDate: '2024-01-01',
+      estimatedEndDate: '2024-03-01',
+    };
+
+    it('should persist areaSqm on create', async () => {
+      const createRes = await request(app)
+        .post('/api/projects')
+        .send({ ...validBody, areaSqm: 85.5 });
+
+      expect(createRes.status).toBe(201);
+      expect(Number(createRes.body.areaSqm)).toBe(85.5);
+
+      const getRes = await request(app).get(`/api/projects/${createRes.body.id}`);
+      expect(getRes.status).toBe(200);
+      expect(Number(getRes.body.areaSqm)).toBe(85.5);
+
+      const listRes = await request(app).get('/api/projects');
+      expect(listRes.status).toBe(200);
+      expect(Number(listRes.body[0].areaSqm)).toBe(85.5);
+    });
+
+    it('should return null areaSqm when omitted', async () => {
+      const createRes = await request(app).post('/api/projects').send(validBody);
+
+      expect(createRes.status).toBe(201);
+
+      const getRes = await request(app).get(`/api/projects/${createRes.body.id}`);
+      expect(getRes.body.areaSqm).toBeNull();
+    });
+
+    it('should clear areaSqm when set to null', async () => {
+      const createRes = await request(app)
+        .post('/api/projects')
+        .send({ ...validBody, areaSqm: 40 });
+
+      const updateRes = await request(app)
+        .put(`/api/projects/${createRes.body.id}`)
+        .send({ areaSqm: null });
+
+      expect(updateRes.status).toBe(200);
+      expect(updateRes.body.areaSqm).toBeNull();
+
+      const getRes = await request(app).get(`/api/projects/${createRes.body.id}`);
+      expect(getRes.body.areaSqm).toBeNull();
+    });
+
+    it('should leave areaSqm untouched when the update omits it', async () => {
+      const createRes = await request(app)
+        .post('/api/projects')
+        .send({ ...validBody, areaSqm: 40 });
+
+      const updateRes = await request(app)
+        .put(`/api/projects/${createRes.body.id}`)
+        .send({ name: 'Renamed' });
+
+      expect(updateRes.status).toBe(200);
+      expect(Number(updateRes.body.areaSqm)).toBe(40);
+    });
+
+    it('should reject a non-positive areaSqm', async () => {
+      for (const bad of [0, -5, '50']) {
+        const createRes = await request(app)
+          .post('/api/projects')
+          .send({ ...validBody, areaSqm: bad });
+        expect(createRes.status).toBe(400);
+        expect(createRes.body).toEqual({ error: 'Invalid area' });
+      }
+
+      const created = await request(app).post('/api/projects').send(validBody);
+      for (const bad of [0, -5, '50']) {
+        const updateRes = await request(app)
+          .put(`/api/projects/${created.body.id}`)
+          .send({ areaSqm: bad });
+        expect(updateRes.status).toBe(400);
+        expect(updateRes.body).toEqual({ error: 'Invalid area' });
+      }
     });
   });
 });

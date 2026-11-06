@@ -18,6 +18,7 @@ Base path: `/api/projects`
     "clientEmail": "john@example.com",
     "clientPhone": "555-1234",
     "description": "Complete kitchen remodel",
+    "areaSqm": 85.5, // optional, number > 0 (square metres)
     "startDate": "2024-01-01",
     "estimatedEndDate": "2024-03-01",
     "status": "planning" // optional
@@ -25,7 +26,7 @@ Base path: `/api/projects`
   ```
 - **Response**: `201 Created` with project object
 - **Errors**: 
-  - `400` - Missing required fields or invalid data
+  - `400` - Missing required fields or invalid data (`{ "error": "Invalid area" }` when `areaSqm` is present but not a number greater than 0)
   - `401` - Unauthorized
 
 #### List Projects
@@ -66,9 +67,10 @@ Base path: `/api/projects`
     "status": "active"
   }
   ```
+  `areaSqm` may be set to a number greater than 0, or to `null` to clear it.
 - **Response**: `200 OK` with updated project object
 - **Errors**: 
-  - `400` - Invalid data
+  - `400` - Invalid data (`{ "error": "Invalid area" }` for a non-positive or non-numeric `areaSqm`)
   - `404` - Project not found
   - `401` - Unauthorized
 

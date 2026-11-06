@@ -6,13 +6,18 @@ import { ProjectStatus } from '../entities/Project';
 const router = Router();
 const projectService = new ProjectService();
 
+/** A project area, when supplied, must be a finite number greater than 0. */
+function isValidArea(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 /**
  * POST /api/projects
  * Create a new project
  */
 router.post('/', authenticate, async (req: Request, res: Response) => {
   try {
-    const { name, clientName, clientEmail, clientPhone, description, startDate, estimatedEndDate, status } = req.body;
+    const { name, clientName, clientEmail, clientPhone, description, areaSqm, startDate, estimatedEndDate, status } = req.body;
 
     // Validate required fields
     if (!name || !clientName || !startDate || !estimatedEndDate) {
@@ -42,12 +47,19 @@ router.post('/', authenticate, async (req: Request, res: Response) => {
       return;
     }
 
+    // Validate area if provided (absent or null is valid)
+    if (areaSqm !== undefined && areaSqm !== null && !isValidArea(areaSqm)) {
+      res.status(400).json({ error: 'Invalid area' });
+      return;
+    }
+
     const project = await projectService.createProject({
       name,
       clientName,
       clientEmail,
       clientPhone,
       description,
+      areaSqm,
       startDate: parsedStartDate,
       estimatedEndDate: parsedEstimatedEndDate,
       ownerId: req.userId!,
@@ -183,7 +195,7 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
 router.put('/:id', authenticate, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, clientName, clientEmail, clientPhone, description, startDate, estimatedEndDate, actualEndDate, status } = req.body;
+    const { name, clientName, clientEmail, clientPhone, description, areaSqm, startDate, estimatedEndDate, actualEndDate, status } = req.body;
 
     const updateData: any = {};
 
@@ -192,6 +204,15 @@ router.put('/:id', authenticate, async (req: Request, res: Response) => {
     if (clientEmail !== undefined) updateData.clientEmail = clientEmail;
     if (clientPhone !== undefined) updateData.clientPhone = clientPhone;
     if (description !== undefined) updateData.description = description;
+
+    // Area: null clears the value, otherwise it must be a positive number
+    if (areaSqm !== undefined) {
+      if (areaSqm !== null && !isValidArea(areaSqm)) {
+        res.status(400).json({ error: 'Invalid area' });
+        return;
+      }
+      updateData.areaSqm = areaSqm;
+    }
 
     // Parse and validate dates if provided
     if (startDate !== undefined) {
