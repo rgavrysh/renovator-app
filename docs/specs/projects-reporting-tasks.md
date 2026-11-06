@@ -558,7 +558,12 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** Adds one handler to the flag-guarded router created in T17. No change to `index.ts`.
   - **Out of scope:** Frontend filter UI (T40).
 
-- [ ] **T20. Expose milestone progress and timeline over HTTP**
+- [x] **T20. Expose milestone progress and timeline over HTTP**
+  - **Maintainer decisions (binding, T20):**
+    1. **`/progress` response shape:** `200 { "progressPercentage": <number> }` (not a bare number). `/timeline` returns `MilestoneService.getTimeline` unmodified.
+    2. **Double-mount side effect accepted:** because `milestoneRoutes` is mounted on both `/api/projects` and `/api/milestones`, the new paths are also reachable as `/api/milestones/:projectId/timeline` and `/progress` (same as the existing `GET /:projectId/milestones`). Ownership is still enforced; left as is.
+    3. **Collision check approach:** `routes/milestones.test.ts` mounts the project, milestone, task, budget, document, photo and resource routers in `index.ts` order on the same prefixes and asserts that `GET /api/projects/:id` and `PUT`/`POST …/complete`/`DELETE /api/milestones/:id` behave unchanged (`GET /api/milestones/:id` stays 404) and that the other `/api/projects/:projectId/*` routes remain reachable.
+    4. Invalid, missing, or foreign project ids all return `404 { error: 'Project not found' }` (existing `getProject` convention); handler failures return `500 { error: 'Failed to get milestone timeline' }` / `{ error: 'Failed to calculate milestone progress' }`.
   - **Spec reference:** §2 DM-5
   - **Depends on:** T15
   - **Files touched:**

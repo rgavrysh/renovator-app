@@ -108,6 +108,7 @@ The authenticated user's ID is automatically used to scope all operations (users
 
 Base paths: 
 - `/api/projects/:projectId/milestones` - For creating and listing milestones
+- `/api/projects/:projectId/timeline` and `/api/projects/:projectId/progress` - Read-only milestone timeline and progress (not behind the reports flag)
 - `/api/milestones/:id` - For updating, deleting, and completing milestones
 
 ### Endpoints
@@ -135,6 +136,22 @@ Base paths:
 - **Response**: `200 OK` with array of milestones (sorted by target date)
 - **Errors**: 
   - `404` - Project not found
+  - `401` - Unauthorized
+
+#### Get Milestone Timeline
+- **GET** `/api/projects/:projectId/timeline`
+- **Response**: `200 OK` with `{ "projectId", "startDate", "endDate", "milestones": [...], "progressPercentage" }`. `startDate`/`endDate` are the first and last milestone target dates. A project with no milestones returns an empty `milestones` array, `progressPercentage: 0`, and today's date for both dates. Read-only: no data is written.
+- **Errors**:
+  - `404` - `{ "error": "Project not found" }` for a missing project, a project owned by another user, or an invalid project id
+  - `500` - `{ "error": "Failed to get milestone timeline" }`
+  - `401` - Unauthorized
+
+#### Get Milestone Progress
+- **GET** `/api/projects/:projectId/progress`
+- **Response**: `200 OK` with `{ "progressPercentage": 50 }` - the whole-number percentage of the project's milestones that are completed (`0` when there are no milestones). Read-only: no data is written.
+- **Errors**:
+  - `404` - `{ "error": "Project not found" }` for a missing project, a project owned by another user, or an invalid project id
+  - `500` - `{ "error": "Failed to calculate milestone progress" }`
   - `401` - Unauthorized
 
 #### Update Milestone
