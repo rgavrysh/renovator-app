@@ -5,6 +5,7 @@ import type { Express } from 'express';
 
 // Create mock functions before vi.mock calls
 const mockGetProjectReport = vi.fn();
+const mockGetPortfolioReport = vi.fn();
 const mockValidateAccessToken = vi.fn();
 const mockGetUserFromToken = vi.fn();
 
@@ -30,6 +31,12 @@ vi.mock('express', async (importOriginal) => {
 vi.mock('../services/ProjectReportService', () => ({
   ProjectReportService: vi.fn().mockImplementation(() => ({
     getProjectReport: mockGetProjectReport,
+  })),
+}));
+
+vi.mock('../services/PortfolioReportService', () => ({
+  PortfolioReportService: vi.fn().mockImplementation(() => ({
+    getPortfolioReport: mockGetPortfolioReport,
   })),
 }));
 
@@ -122,6 +129,265 @@ describe('Report Routes', () => {
       expect(response.status).toBe(401);
       expect(mockGetProjectReport).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('GET /api/reports/portfolio', () => {
+  const NON_ARCHIVED = ['planning', 'active', 'on_hold', 'completed'];
+
+  // Same shape contract as the real service: `filters` is a copy of the input.
+  beforeEach(() => {
+    mockGetPortfolioReport.mockImplementation(async (_ownerId: string, filters: unknown) => ({
+      filters,
+      statusSummary: [],
+    }));
+  });
+
+  // Only Date is faked, so supertest's timers and sockets keep working.
+  function setToday(isoDateTime: string): void {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(isoDateTime));
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const get = (query: string) =>
+    request(app).get(`/api/reports/portfolio${query}`).set('Authorization', AUTH_HEADER);
+
+  it('returns the portfolio report scoped to the authenticated user', async () => {
+    const response = await get('?status=active,completed&from=2026-01-01&to=2026-06-30');
+
+    expect(response.status).toBe(200);
+    expect(mockGetPortfolioReport).toHaveBeenCalledTimes(1);
+    expect(mockGetPortfolioReport).toHaveBeenCalledWith(USER_ID, {
+      statuses: ['active', 'completed'],
+      from: '2026-01-01',
+      to: '2026-06-30',
+    });
+  });
+
+  it('defaults to a trailing 12 month range when no range is supplied', async () => {
+    setToday('2026-11-06T12:00:00');
+
+    const response = await get('');
+
+    expect(response.status).toBe(200);
+    expect(mockGetPortfolioReport).toHaveBeenCalledWith(USER_ID, {
+      statuses: NON_ARCHIVED,
+      from: '2025-11-06',
+      to: '2026-11-06',
+    });
+  });
+
+  it('defaults to every status except archived', async () => {
+    await get('?from=2026-01-01&to=2026-06-30');
+
+    const filters = mockGetPortfolioReport.mock.calls[0][1];
+    expect(filters.statuses).toEqual(NON_ARCHIVED);
+    expect(filters.statuses).not.toContain('archived');
+  });
+
+  it('treats empty parameters as omitted', async () => {
+    setToday('2026-11-06T12:00:00');
+
+    const response = await get('?status=&from=&to=');
+
+    expect(response.status).toBe(200);
+    expect(mockGetPortfolioReport).toHaveBeenCalledWith(USER_ID, {
+      statuses: NON_ARCHIVED,
+      from: '2025-11-06',
+      to: '2026-11-06',
+    });
+  });
+
+  it('resolves only the omitted bound to its default', async () => {
+    setToday('2026-11-06T12:00:00');
+
+    await get('?from=2026-03-01');
+    expect(mockGetPortfolioReport).toHaveBeenLastCalledWith(
+      USER_ID,
+      expect.objectContaining({ from: '2026-03-01', to: '2026-11-06' })
+    );
+
+    await get('?to=2026-12-31');
+    expect(mockGetPortfolioReport).toHaveBeenLastCalledWith(
+      USER_ID,
+      expect.objectContaining({ from: '2025-11-06', to: '2026-12-31' })
+    );
+  });
+
+  it('clamps the default range start to the last day of a shorter month', async () => {
+    setToday('2028-02-29T12:00:00');
+
+    await get('');
+
+    expect(mockGetPortfolioReport).toHaveBeenCalledWith(
+      USER_ID,
+      expect.objectContaining({ from: '2027-02-28', to: '2028-02-29' })
+    );
+  });
+
+  it('uses the local calendar date for the default range', async () => {
+    // Local noon avoids the UTC/local day boundary regardless of the runner's timezone
+    setToday('2026-03-31T12:00:00');
+
+    await get('');
+
+    expect(mockGetPortfolioReport).toHaveBeenCalledWith(
+      USER_ID,
+      expect.objectContaining({ from: '2025-03-31', to: '2026-03-31' })
+    );
+  });
+
+  it('echoes resolved filters in the response', async () => {
+    setToday('2026-11-06T12:00:00');
+
+    const defaulted = await get('');
+    expect(defaulted.body.filters).toEqual({
+      statuses: NON_ARCHIVED,
+      from: '2025-11-06',
+      to: '2026-11-06',
+    });
+
+    const explicit = await get('?status=archived,planning&from=2026-01-01&to=2026-02-01');
+    expect(explicit.body.filters).toEqual({
+      statuses: ['archived', 'planning'],
+      from: '2026-01-01',
+      to: '2026-02-01',
+    });
+  });
+
+  it('includes archived projects only when the status filter names them', async () => {
+    await get('?status=archived');
+
+    expect(mockGetPortfolioReport).toHaveBeenCalledWith(
+      USER_ID,
+      expect.objectContaining({ statuses: ['archived'] })
+    );
+  });
+
+  it('trims status entries and ignores repeats', async () => {
+    const response = await get('?status=active,%20completed,active');
+
+    expect(response.status).toBe(200);
+    expect(response.body.filters.statuses).toEqual(['active', 'completed']);
+  });
+
+  it('accepts a range whose start and end are the same day', async () => {
+    const response = await get('?from=2026-05-01&to=2026-05-01');
+
+    expect(response.status).toBe(200);
+    expect(response.body.filters).toEqual(
+      expect.objectContaining({ from: '2026-05-01', to: '2026-05-01' })
+    );
+  });
+
+  it('rejects an unknown status value', async () => {
+    const response = await get('?status=active,bogus');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'Invalid project status' });
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('rejects blank and repeated status parameters', async () => {
+    for (const query of ['?status=active,', '?status=,', '?status=active&status=completed']) {
+      const response = await get(query);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'Invalid project status' });
+    }
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed dates', async () => {
+    const malformed = [
+      '?from=yesterday',
+      '?to=tomorrow',
+      '?from=2026-1-1',
+      '?from=2026-02-30',
+      '?to=2026-13-01',
+      '?from=2026-01-01T00:00:00Z',
+      '?from=2026-01-01&from=2026-02-01',
+    ];
+
+    for (const query of malformed) {
+      const response = await get(query);
+
+      expect(response.status, query).toBe(400);
+      expect(response.body, query).toEqual({ error: 'Invalid date format' });
+    }
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('reports an invalid status before an invalid date', async () => {
+    const response = await get('?status=bogus&from=nope');
+
+    expect(response.body).toEqual({ error: 'Invalid project status' });
+  });
+
+  it('rejects a reversed date range', async () => {
+    const response = await get('?from=2026-06-30&to=2026-01-01');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'Invalid date range' });
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('rejects a supplied bound that reverses the range against the other default', async () => {
+    setToday('2026-11-06T12:00:00');
+
+    const earlyTo = await get('?to=2020-01-01');
+    const lateFrom = await get('?from=2027-01-01');
+
+    expect(earlyTo.status).toBe(400);
+    expect(lateFrom.status).toBe(400);
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 and logs when the service fails unexpectedly', async () => {
+    const failure = new Error('boom');
+    mockGetPortfolioReport.mockRejectedValue(failure);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const response = await get('');
+
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ error: 'Failed to generate portfolio report' });
+      expect(consoleError).toHaveBeenCalledWith(expect.any(String), failure);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it('rejects an unauthenticated request with 401', async () => {
+    const response = await request(app).get('/api/reports/portfolio');
+
+    expect(response.status).toBe(401);
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid token with 401', async () => {
+    mockValidateAccessToken.mockResolvedValue({ valid: false });
+
+    const response = await get('');
+
+    expect(response.status).toBe(401);
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+
+  it('does not shadow the project report route', async () => {
+    mockGetProjectReport.mockResolvedValue({ projectId: PROJECT_ID });
+
+    const response = await request(app)
+      .get(`/api/reports/projects/${PROJECT_ID}`)
+      .set('Authorization', AUTH_HEADER);
+
+    expect(response.status).toBe(200);
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
   });
 });
 

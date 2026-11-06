@@ -230,6 +230,20 @@ Base path: `/api/reports`
   - `500` - `{ "error": "Failed to generate project report" }`
   - `401` - Unauthorized
 
+#### Get Portfolio Report
+- **GET** `/api/reports/portfolio?status=a,b&from=YYYY-MM-DD&to=YYYY-MM-DD`
+- **Query** (all optional; an absent or empty parameter counts as omitted):
+  - `status` - comma-separated project statuses (`planning`, `active`, `on_hold`, `completed`, `archived`). Default: every status except `archived`; `archived` is included only when named.
+  - `from`, `to` - calendar dates (`YYYY-MM-DD`). A project is included when its active span overlaps `[from, to]`. Defaults: `to` = today, `from` = today minus 12 months (local calendar date; the day is clamped to the end of a shorter month, so 29 Feb becomes 28 Feb). `to` may equal `from` or lie in the future.
+- **Response**: `200 OK` with the portfolio report (`filters`, `kpis`, `statusSummary`, `projects`, `projectsWithoutArea`, `cohorts`). `filters` echoes the **resolved** statuses and range (defaults filled in, duplicate statuses removed) so the client can reflect them in the URL. Read-only: no data is written.
+- **Errors**:
+  - `400` - `{ "error": "Invalid project status" }` for an unknown, blank, or repeated `status` value
+  - `400` - `{ "error": "Invalid date format" }` when `from` or `to` is not a real `YYYY-MM-DD` date
+  - `400` - `{ "error": "Invalid date range" }` when the resolved `to` is before the resolved `from`
+  - `500` - `{ "error": "Failed to generate portfolio report" }`
+  - `401` - Unauthorized
+
 ### Notes
 - The authenticated user's ID is always used as the report owner; a report can never be requested unscoped.
+- Projects flagged `excludeFromReporting` never appear in the portfolio report.
 - A project flagged `excludeFromReporting` still has its own report; the flag only removes it from the portfolio report.

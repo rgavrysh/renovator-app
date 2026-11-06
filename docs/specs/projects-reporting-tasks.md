@@ -534,7 +534,14 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New service with no callers until T19. `ProjectService.listProjects` is not modified; this service queries repositories directly so the existing dashboard listing path is untouched.
   - **Out of scope:** The HTTP route (T19); URL filter state (T38).
 
-- [ ] **T19. Add the portfolio report endpoint with query validation**
+- [x] **T19. Add the portfolio report endpoint with query validation**
+  - **Maintainer decisions (binding, T19):**
+    1. **Duplicate statuses** (`active,active`) are removed, keeping first-seen order; the echoed `filters.statuses` is the deduped list. Entries are trimmed; a blank entry (`a,,b`, `a,`) is a 400.
+    2. **Repeated or non-string params** (`status=a&status=b`, `from=x&from=y`) → `400` (`Invalid project status` / `Invalid date format`); never silently ignored.
+    3. **Default `from` = today − 12 months, day clamped to the end of a shorter month** (2028-02-29 → 2027-02-28). Today is the local calendar date.
+    4. **One bound supplied:** the omitted bound takes its default literally against today (`from` = today − 12 months, `to` = today). A resulting reversed range is a `400`.
+    5. **Reversed range message:** `400 { error: 'Invalid date range' }`.
+    - Also settled: an absent or empty `status`/`from`/`to` counts as omitted; `to` equal to `from` is allowed; a future `to` is allowed; checks run in the order status → date format → range; `isIsoDate` is duplicated in the route file (the service's copy is private).
   - **Spec reference:** §5 RR-2, RR-3; §2 DM-4; §6 X-5
   - **Depends on:** T17, T18
   - **⚠️ Land behind the same disabled default as T17** (`config.reports.enabled`), for the same reason.
