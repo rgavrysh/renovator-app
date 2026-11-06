@@ -277,7 +277,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New types-only file, imported by nothing yet. Zero runtime footprint; cannot affect behavior.
   - **Out of scope:** Any computation (T10–T14), the frontend mirror (T21).
 
-- [ ] **T10. Pure money and budget-health metrics**
+- [x] **T10. Pure money and budget-health metrics**
+  - **Implementation note:** "dated budget items" in `realizedToDate` is read through DM-2: an item's effective date is `expenseDate ?? createdAt`, so every persisted item counts as realized and only an item with neither date (impossible for a real row) is committed-only. The alternative reading (only items with an explicit `expense_date`) would make `realizedToDate` disagree with the T13 actual-burndown line, which uses the same `created_at` fallback. `computeVariance` returns `{ varianceAbsolute, variancePercent }` (names match `ProjectReportHeader`) and gives a `null` percent for any non-positive estimate, not just zero, mirroring the `> 0` guard in `checkBudgetAlerts`. `classifyBudgetHealth` uses the original's exact expression, and a sweep test compares it against a verbatim copy of the rule. Money inputs accept `number | string | null | undefined` (pg decimals are strings); non-numeric values count as 0. Date inputs that are empty or unparseable count as undated.
   - **Spec reference:** §3 (total actual cost, estimated budget, task cost, budget health); §2 DM-3
   - **Depends on:** T9
   - **Files touched:**
