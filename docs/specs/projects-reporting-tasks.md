@@ -175,7 +175,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** One optional field on an existing form. Required-field validation and the submit contract are unchanged, so existing `ProjectForm.test.tsx` cases pass untouched.
   - **Out of scope:** Backfilling area on existing projects, which §9 accepts as manual.
 
-- [ ] **T4. Add optional `expense_date` to the BudgetItem entity and migration**
+- [x] **T4. Add optional `expense_date` to the BudgetItem entity and migration**
+  - **Decision (carried over from T1):** the `migration.test.ts` discovery-test criterion below is **intentionally skipped** for the same reason as T1 (`getMigrationPaths()` is private and returns `[]` under `VITEST`). The up → down → up cycle was verified manually on a throwaway database instead. Applied by precedent without a fresh answer — revisit if a discovery test is wanted.
   - **Spec reference:** §2 DM-2
   - **Depends on:** none (parallel with T1)
   - **Files touched:**
