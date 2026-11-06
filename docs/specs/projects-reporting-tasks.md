@@ -260,7 +260,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
 
 The core of the plan. Every task here adds a **pure module with no TypeORM import**, so its tests run without a database and the metric definitions in spec §3 become executable. Each metric family is its own file, which keeps tasks session-sized and lets these land in any order after T9 without merge conflicts.
 
-- [ ] **T9. Define the report DTO contracts**
+- [x] **T9. Define the report DTO contracts**
+  - **Implementation note:** `tsconfig.json` excludes `*.test.ts` and vitest does not typecheck, so the `satisfies`/`expectTypeOf` assertions do **not** fail `npm run build` or `vitest --run` by themselves. They were verified by compiling `src/services/reports/*.ts` (tests included) with a throwaway tsconfig; deleting `committedTotal` from the header produced 5 compile errors. The test also carries runtime assertions so `vitest --run` stays meaningful. Beyond the listed names, the contract adds `IsoDate`, `ReportProjectStatus`, `ReportMilestoneStatus`, `ReportBudgetCategory`, `BudgetHealth`, `OutlierSuppressionReason` and `ProjectDeviation`. Status/category types are string-literal unions rather than entity imports so the module stays TypeORM-free; the test pins them to the entity enums via `` `${Enum}` `` type equality. `realizedToDate`/`committedTotal` live on `ProjectReportHeader` only, not duplicated on `BurndownSeries`. Shapes for T10–T14 outputs (e.g. `BurndownSeries`, `CohortStats`, `ProjectDeviation`) are a first cut and may be adjusted by those tasks.
   - **Spec reference:** §3 (whole section); §6 X-4
   - **Depends on:** none
   - **Files touched:**
