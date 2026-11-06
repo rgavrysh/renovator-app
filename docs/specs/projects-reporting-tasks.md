@@ -295,7 +295,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New module with no callers. `BudgetService` is not modified — this duplicates the threshold rule deliberately rather than refactoring shared code, so no existing budget behavior or test can regress. §3 requires reports not compute a competing *total*; the health *thresholds* are a classification, and T16 sources the total from `budgets.total_actual`.
   - **Out of scope:** Reading from the database (T16); the frontend health indicator (T29).
 
-- [ ] **T11. Pure schedule and duration metrics**
+- [x] **T11. Pure schedule and duration metrics**
+  - **Implementation note:** every input is reduced to a whole calendar-day number (UTC epoch days) before subtracting, so results do not depend on the process timezone or DST. `YYYY-MM-DD` strings are taken literally; `Date` objects and date-time strings use their local calendar date (same convention as `checkOverdueMilestones`'s `setHours(0,0,0,0)`). For date columns this is identical to `getForecastVarianceDays`' `Math.round(ms / day)`; a test compares against a verbatim copy. It differs only for time-of-day inputs, which date columns never produce. `isOverdue` = no completed date AND target strictly before `today`: due today is not overdue, and a milestone completed late is not overdue (its lateness is `scheduleVarianceDays`). `projectDurationDays` switches on the presence of `actualEndDate` (no status parameter) and returns the raw difference, so it can be negative for a not-yet-started project; T16 decides presentation. Unparseable or impossible dates (e.g. `2026-02-30`) give `null`/`false`, never `NaN`. Verified under `TZ` = Europe/Kyiv, UTC, America/Los_Angeles, Pacific/Auckland, Pacific/Kiritimati, Pacific/Pago_Pago.
   - **Spec reference:** §3 (milestone schedule variance, overdue, project duration)
   - **Depends on:** T9
   - **Files touched:**
