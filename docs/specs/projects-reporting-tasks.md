@@ -239,7 +239,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** Additive union member plus one new map key. No existing call site passes `'report'`, so every current modal renders identically.
   - **Out of scope:** The report content itself (T28).
 
-- [ ] **T8. Extract a shared date formatting helper**
+- [x] **T8. Extract a shared date formatting helper**
+  - **Implementation note (deliberate refinement of "reproduce the existing pattern"):** the existing local helpers do `new Date(str).toLocaleDateString(...)`. For a bare `YYYY-MM-DD` string — which is how the API serializes every `date` column, including `expenseDate` — that parses as UTC midnight and renders **the previous day** west of UTC (verified: `2024-01-15` → `Jan 14, 2024` under `TZ=America/Los_Angeles`). The helper therefore formats bare date strings with `timeZone: 'UTC'`; full timestamps and `Date` objects keep local-time behaviour like the originals. Output is identical to the existing pattern in UTC and in Kyiv, so it only differs where the existing pattern is wrong. Locale selection follows `utils/currency.ts` (`startsWith('uk')`), slightly more tolerant than the originals' `=== 'uk'`. The 25 tests were run under `TZ` = Europe/Kyiv, UTC, America/Los_Angeles, Pacific/Auckland, Pacific/Kiritimati, Pacific/Pago_Pago (UTC−11…+14) and pass in all of them.
   - **Spec reference:** §6 X-3
   - **Depends on:** none
   - **Files touched:**
