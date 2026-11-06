@@ -156,7 +156,9 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** The field is optional on input, so every existing client payload remains valid. Responses gain one key, which no current consumer reads.
   - **Out of scope:** The form field (T3) and cohort logic (T14).
 
-- [ ] **T3. Add the area field to the project create/edit form**
+- [x] **T3. Add the area field to the project create/edit form**
+  - **Decision (maintainer-approved, T3):** "empty submits as `undefined`" holds for create mode and for edit mode on a project that had no area. In **edit mode, when the loaded project had an area and the field is blanked, the form submits `areaSqm: null`**, because `PUT` ignores an omitted key (T2) and the area could otherwise never be cleared from the UI. The value is always sent as a `number`, never a string; the loaded `"85.50"` string is shown as `85.5`. This is additive — the existing edit test is unaffected. Extra test: `it('sends null to clear a previously set area')`. (`clientEmail`/`clientPhone`/`description` share the same pre-existing can't-clear flaw; out of scope.)
+  - **Test-suite finding:** the existing `ProjectForm.test.tsx` helper `renderWithRouter` mounts only `/projects/:id`, so `/projects/new` is rendered as id=`"new"` (edit mode, spinner). 5 of the file's original 7 tests (all create-mode ones plus the two Form Interactions) **fail on the baseline**, contrary to the "existing cases pass untouched" note below. They were left alone; the new area tests use a separate `renderAtRealRoutes` helper that mirrors `router.tsx` (`projects/new`, `projects/:id/edit`). Fixing the stale helper is a separate cleanup.
   - **Spec reference:** §2 DM-1; §7 "Capture area now"
   - **Depends on:** T2
   - **⚠️ Depends on T2 — do not commit/push before T2 lands.** Without T2 the backend silently discards `areaSqm`, so the field would appear to save and then lose the value on reload. This task's acceptance criteria cannot be verified until T2 is merged.

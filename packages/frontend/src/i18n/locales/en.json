@@ -169,6 +169,8 @@
     "projectName": "Project Name",
     "projectNamePlaceholder": "e.g., Kitchen Renovation",
     "descriptionPlaceholder": "Brief description of the project...",
+    "areaSqm": "Area (m²)",
+    "areaSqmHelp": "Optional. Used to compare projects by size in reports.",
     "clientInformation": "Client Information",
     "clientName": "Client Name",
     "clientNamePlaceholder": "e.g., John Smith",
@@ -187,6 +189,7 @@
       "startDateRequired": "Start date is required",
       "endDateRequired": "Estimated end date is required",
       "invalidEmail": "Please enter a valid email address",
+      "areaSqm": "Area must be a number greater than 0",
       "endDateAfterStart": "End date must be after start date"
     }
   },
