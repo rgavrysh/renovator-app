@@ -440,8 +440,9 @@ export interface CohortStats {
 
 /**
  * One project in the portfolio, as plotted (RR-6) and compared (RR-7, RR-8).
- * Includes projects with no area (`areaSqm: null`, cohort `'unknown'`) so the
- * UI can list them beneath the chart rather than omit them (DM-1).
+ * Projects with no area (`areaSqm: null`, cohort `'unknown'`) use the same
+ * shape but are returned in `PortfolioReport.projectsWithoutArea`, so the UI
+ * can list them beneath the chart rather than omit them (DM-1).
  */
 export interface ProjectBubblePoint {
   projectId: string;
@@ -464,8 +465,24 @@ export interface ProjectBubblePoint {
 export interface PortfolioReport {
   filters: PortfolioFilters;
   kpis: PortfolioKpis;
+  /**
+   * RR-4. One row per status in `filters.statuses`, in `ProjectStatus` enum
+   * order, including statuses with no project (count 0, value 0).
+   */
   statusSummary: StatusSummaryRow[];
+  /**
+   * RR-6: filtered projects WITH a recorded area, ready to plot (X = area).
+   * Each carries its cohort and deviation.
+   */
   projects: ProjectBubblePoint[];
+  /**
+   * RR-6, DM-1: filtered projects with NO recorded area, listed beneath the
+   * chart rather than omitted. `areaSqm` is `null`, `cohort` is `'unknown'` and
+   * `deviation` is `null`. They still count in the status summary, in
+   * `kpis.totalActualCost` and in the `'unknown'` cohort's `projectCount`
+   * (D5); they are only left out of area-dependent figures.
+   */
+  projectsWithoutArea: ProjectBubblePoint[];
   /** One entry per `SizeCohort`, including `'unknown'`. */
   cohorts: CohortStats[];
 }

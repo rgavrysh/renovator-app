@@ -177,6 +177,7 @@ const portfolioReport = {
   kpis,
   statusSummary: [statusRow],
   projects: [bubble],
+  projectsWithoutArea: [],
   cohorts: [unknownCohort],
 } satisfies PortfolioReport;
 
@@ -269,7 +270,7 @@ describe('report contracts (T9)', () => {
   describe('portfolio report', () => {
     it('is assembled from the declared panels', () => {
       expect(Object.keys(portfolioReport).sort()).toEqual(
-        ['cohorts', 'filters', 'kpis', 'projects', 'statusSummary']
+        ['cohorts', 'filters', 'kpis', 'projects', 'projectsWithoutArea', 'statusSummary']
       );
     });
   });
