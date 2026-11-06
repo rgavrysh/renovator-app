@@ -223,7 +223,8 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** One optional field; existing form submission and validation paths unchanged.
   - **Out of scope:** Bulk editing of dates on historical items.
 
-- [ ] **T7. Add a report-scale size to the Modal primitive**
+- [x] **T7. Add a report-scale size to the Modal primitive**
+  - **Implementation note:** confirmed the Tailwind config has no `maxWidth` override, so `max-w-7xl` is the default 80rem (1280px). Beyond the two named tests, added coverage for the unchanged `sm`/`md`/`lg` mappings and the `md` default, the retained height cap and internal scroll at `report`, Escape ignoring other keys and a closed modal, and backdrop-click dismissal at `report`.
   - **Spec reference:** §2 DM-6
   - **Depends on:** none
   - **Files touched:**
