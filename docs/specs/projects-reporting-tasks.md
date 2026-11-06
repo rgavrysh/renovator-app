@@ -455,9 +455,17 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New config section with a `false` default. No behavior changes anywhere until T17 reads it. This flag is what makes T17 and T19 safe to merge before the UI exists.
   - **Out of scope:** Frontend flag (T22); flipping the default (T50).
 
-- [ ] **T16. Implement `ProjectReportService`**
+- [x] **T16. Implement `ProjectReportService`**
+  - **Maintainer decisions (binding, T16):**
+    1. **Unassigned row:** `name: 'unassigned'` (matches the `SpendSlice` key), `orderIndex: null`, `status: null`, `isOverdue: false`; always emitted, even when empty.
+    2. **`spendByMilestone`:** one slice per milestone in `order_index` order, plus Unassigned always last, even at zero cost.
+    3. **`spendByCategory`:** only categories with non-zero spend, in enum order (budget items only, `itemsOnly: true`).
+    4. **Labels:** milestone slices use the milestone name; category slices use the category key (the UI translates); for `other`, `custom_category`, falling back to `'other'` when null/blank.
+    5. **No budget row:** zeros for the header money fields, `budgetHealth: 'ok'`, `variancePercent: null`, empty burndown lines.
+    6. **`other` category slices:** one slice per distinct trimmed `custom_category` label inside `other` (case-sensitive match), sorted by label. A blank/null label falls back to `'other'` with key `other`; named groups use key `other:<label>`; every slice carries `category: 'other'`.
+  - **Accepted implementation notes (T16):** `completedTaskCount` counts tasks with `status === 'completed'` (matches `MilestoneService.calculateMilestoneProgress`; burndown and realized-to-date use `completedDate`). `committedTotal` equals `budgets.total_actual`; `realizedToDate` comes from T10's split of dated rows. With no budget row, decision 5 applies to the header money fields and burndown lines only; milestone rows and `spendByMilestone` still sum the tasks' own `actual_price`. Sums computed by the service are rounded to cents. `ProjectReportService` takes an optional clock in its constructor (`new ProjectReportService(() => Date)`) so `getProjectReport(projectId, ownerId)` keeps its signature; today is the local calendar date.
   - **Spec reference:** §4 PR-3 – PR-9; §2 DM-5; §6 X-5, X-7
-  - **Depends on:** T1, T4, T9, T10, T11, T12, T13
+  - **Depends on:** T1, T4, T9, T10, T11, T12, T13, T51
   - **Files touched:**
     - `packages/backend/src/services/ProjectReportService.ts` (new)
     - `packages/backend/src/services/ProjectReportService.test.ts` (new)

@@ -10,6 +10,7 @@ export { DocumentService } from './DocumentService';
 export { PhotoService } from './PhotoService';
 export { SupplierService } from './SupplierService';
 export { ResourceService } from './ResourceService';
+export { ProjectReportService } from './ProjectReportService';
 export type { OAuthTokens, TokenValidationResult, UserInfo } from './AuthService';
 export type {
   CreateProjectInput,
