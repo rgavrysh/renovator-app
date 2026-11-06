@@ -141,6 +141,7 @@ const deviation = {
   daysPerSqmAbsolute: null,
   daysPerSqmPercent: null,
   isOutlier: false,
+  outlierMetrics: [],
   suppressed: true,
   suppressionReason: 'insufficient_sample',
 } satisfies ProjectDeviation;
@@ -161,6 +162,7 @@ const unknownCohort = {
   cohort: 'unknown',
   projectCount: 1,
   completedCount: 0,
+  durationSampleCount: 0,
   averageTotalCost: null,
   medianTotalCost: null,
   averageCostPerSqm: null,

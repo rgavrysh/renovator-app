@@ -16,7 +16,7 @@ The plan is sequenced so the risky, high-value part — the **metric contract** 
 Implementation order:
 
 ```
-Phase 0  data-model prerequisites + UI primitives   (T1–T8)
+Phase 0  data-model prerequisites + UI primitives   (T1–T8, T51–T53)
 Phase 1  report contract + pure metric kernel       (T9–T14)
 Phase 2  backend report services and endpoints      (T15–T20)
 Phase 3  frontend data layer + chart foundation     (T21–T27)
@@ -254,6 +254,57 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
   - **Non-breaking note:** New file with **no call sites changed**. The nine existing local `formatDate` implementations are deliberately left in place; migrating them is unrelated refactoring that would touch nine tested components. Report components (Phase 4–5) import this helper from the start, satisfying X-3 for new code.
   - **Out of scope:** Migrating existing components to the shared helper.
 
+### Phase 0b — "Exclude from reporting" flag (added after review)
+
+Added at the maintainer's request while T14 was being approved: a renovator can opt a project out of **portfolio** analytics, defaulting to included. Spec: DM-7, RR-10. The flag is a pure data-model addition (T51, T52), one optional form control (T53), and a filter in the portfolio query (added to T18). It never affects the project's own execution report (T16, T17). The pure metric kernel (T9–T14) is unaffected: it receives whatever project list it is given, and the exclusion is applied upstream in the query so every panel and every cohort baseline stays consistent.
+
+- [ ] **T51. Add `exclude_from_reporting` to the Project entity and migration**
+  - **Spec reference:** §2 DM-7; §5 RR-10
+  - **Depends on:** none
+  - **Files touched:**
+    - `packages/backend/src/entities/Project.ts` (modified — add `excludeFromReporting: boolean`)
+    - `packages/backend/src/migrations/<timestamp>-AddExcludeFromReportingToProjects.ts` (new)
+  - **Acceptance criteria:**
+    - Column added as `@Column({ name: 'exclude_from_reporting', type: 'boolean', default: false })` — **NOT NULL with default `false`**, so every existing row is included in portfolio analytics without a data backfill and the property is always a boolean (never `null`) on read.
+    - Migration follows the T1/T4 convention (`<timestamp>-AddExcludeFromReportingToProjects.ts`, class `AddExcludeFromReportingToProjects<timestamp>`, `name` set, raw `queryRunner.query()` SQL, `down` drops the column). The SQL must match what `synchronize` emits for the decorator (`ALTER TABLE "projects" ADD "exclude_from_reporting" boolean NOT NULL DEFAULT false`) so dev and production schemas do not drift.
+    - `up` → `down` → `up` verified manually on a throwaway database. The `migration.test.ts` discovery-test criterion is skipped by the T1/T4 precedent (`getMigrationPaths()` is private and returns `[]` under `VITEST`).
+    - `npm run test --workspace=backend` passes unchanged otherwise.
+  - **Non-breaking note:** Additive column with a default; no existing query selects it and every existing row reads `false`.
+  - **Out of scope:** Route plumbing (T52), the UI control (T53), the portfolio filter (T18).
+
+- [ ] **T52. Accept and return `excludeFromReporting` through ProjectService and the projects routes**
+  - **Spec reference:** §2 DM-7
+  - **Depends on:** T51
+  - **Files touched:**
+    - `packages/backend/src/services/ProjectService.ts` (modified — create/update data interfaces and assignment)
+    - `packages/backend/src/routes/projects.ts` (modified — destructure and validate on `POST /` and `PUT /:id`)
+    - `packages/backend/src/routes/README.md` (modified)
+    - `packages/backend/src/routes/projects.test.ts` (modified)
+  - **Acceptance criteria:**
+    - Inline validation in the existing style: when `excludeFromReporting` is present it must be a boolean, otherwise `400 { error: 'Invalid excludeFromReporting' }`. Absent leaves the stored value untouched on `PUT`, and defaults to `false` on `POST`. There is no `null`: clearing the flag means sending `false`.
+    - `GET /api/projects/:id` and `GET /api/projects` include `excludeFromReporting` in the response.
+    - New cases (supertest, same pattern as the `areaSqm (DM-1)` cases from T2): `test('defaults excludeFromReporting to false on create')`, `test('should persist excludeFromReporting true on create')`, `test('should toggle excludeFromReporting on update')`, `test('should reject a non-boolean excludeFromReporting')`, `test('leaves excludeFromReporting unchanged when omitted on update')`.
+  - **Non-breaking note:** Optional on input; responses gain one key which no current consumer reads.
+  - **Out of scope:** The UI control (T53); the portfolio filter (T18).
+
+- [ ] **T53. Add the "Exclude from reporting" checkbox to the project UI**
+  - **⚠️ Open question for the maintainer (do not decide silently):** the request says "a checkbox in project details". That can mean (a) a checkbox on the project **create/edit form** (`ProjectForm.tsx`, consistent with T3's `areaSqm` field and the only place project fields are edited today), or (b) a toggle on the read-only **project detail page** (`ProjectDetail.tsx`, 1302 lines, which has no inline-edit pattern for project fields and would need its own save call). Option (a) is the smaller change and the plan below assumes it; confirm before implementing. If (b) is wanted, this task grows and should be split.
+  - **Spec reference:** §2 DM-7; §5 RR-10
+  - **Depends on:** T52
+  - **⚠️ Depends on T52 — do not commit/push before T52 lands.** Without it the backend silently discards the value, so the checkbox would appear to save and then reset on reload.
+  - **Files touched (assuming option a):**
+    - `packages/frontend/src/pages/ProjectForm.tsx` (modified — add to `ProjectFormData`, the field list and the submit payload)
+    - `packages/frontend/src/pages/ProjectForm.test.tsx` (modified)
+    - `packages/frontend/src/i18n/locales/en.json`, `uk.json` (modified — `projectForm.excludeFromReporting`, `projectForm.excludeFromReportingHelp`)
+  - **Acceptance criteria:**
+    - A checkbox labelled "Exclude from reporting", **unchecked by default** (project is included unless the user deliberately opts out). Help text states the consequence precisely: the project is left out of portfolio analytics (status summary, KPIs, charts and cohort averages), while its own project report remains available.
+    - Edit mode pre-populates from the loaded project. The value is always submitted as a boolean (`true`/`false`), so unchecking an excluded project submits `false` and genuinely re-includes it (unlike the T3/T6 optional fields, there is no omit-to-clear problem because the value is never `null`).
+    - New cases in `ProjectForm.test.tsx`, using the `renderAtRealRoutes` helper from T3 (the original `renderWithRouter` mounts `/projects/new` as id `"new"`; see T3's test-suite finding): `it('defaults the checkbox to unchecked')`, `it('submits excludeFromReporting true when checked')`, `it('pre-populates the checkbox for an excluded project')`, `it('submits false when an excluded project is unchecked')`.
+    - Reuse an existing checkbox primitive in `components/ui/` if one exists; otherwise a plain `<input type="checkbox">` styled like the rest of the form. Do not add a new primitive for one control.
+    - All strings via `useTranslation()`, with `uk.json` parity (X-2).
+  - **Non-breaking note:** One optional control on an existing form; required-field validation and the rest of the submit contract are unchanged.
+  - **Out of scope:** Any indicator on the project list/detail showing a project is excluded (see O5); the portfolio filter (T18).
+
 ---
 
 ## Phase 1 — Report contract and pure metric kernel
@@ -360,7 +411,14 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New module, no callers, no clock or database access.
   - **Out of scope:** Rendering (T32, T33); mutable-baseline handling, which §9 accepts as a known v1 risk.
 
-- [ ] **T14. Pure size-cohort and outlier statistics**
+- [x] **T14. Pure size-cohort and outlier statistics**
+  - **Decision (Opus consult, maintainer-approved, T14):** the plan did not define what an outlier is or how per-sq.m. averages are formed; this design was recommended and approved.
+    - **Outlier rule (RR-8):** a **completed** project is flagged when its **cost per sq.m. or days per sq.m. is strictly more than 25% above or below** its cohort average (`OUTLIER_THRESHOLD_PERCENT`, one exported constant), provided the cohort has at least 4 completed projects (`MIN_COMPLETED_FOR_OUTLIERS`). Both directions count. The project is part of its own baseline. Raw cost and raw duration deviations are reported but never flag, because a cohort band spans a wide size range (medium = 1.8×) and raw cost would flag size, not performance. In-progress projects get deviations but are never flagged. `daysPerSqm` additionally needs ≥4 completed projects with a usable duration (`durationSampleCount`). Rejected: z-score (cannot fire below 6 projects: max |z| = (n−1)/√n), IQR fences (quartile method ambiguity at n=4–10), leave-one-out baseline (differs from the average shown in RR-7).
+    - **"Average per sq.m." = mean of per-project ratios** (each project's cost / area, and duration / area), not total/total. One definition for both RR-5 (`averageCostPerSqm(projects)`, exported) and RR-7.
+    - **Baseline = `status === 'completed'` only**; archived/planning/on-hold/active are never in it. `computeCohortStats` always returns four entries in the order small, medium, large, unknown. The `unknown` cohort gets counts only (all averages `null`) and is always suppressed with reason `'insufficient_sample'`, so the UI must tell "no area" from "small sample" by `cohort === 'unknown'`. `computeDeviations(project, cohorts)` looks the cohort up itself and returns `null` only when there is no baseline (unknown cohort, or no completed project in the cohort).
+    - **Inputs:** `{ status, areaSqm, totalActual, durationDays }`, with `durationDays` precomputed by the caller via T11 (so this module needs no `today`). A completed project with no `actual_end_date` should be passed `durationDays: null` (T18 note).
+    - **Contract changes (additive, `contracts.ts`):** new `OutlierMetric` type; `ProjectDeviation.outlierMetrics` (which metrics triggered the flag, so the UI can say "cost per sq.m. 38% above average"); `CohortStats.durationSampleCount`; doc comments now state the mean-of-ratios definition. The T9 contract test's two example objects each gained one property; no assertion changed.
+  - **Residual risks:** 25% is a judgment call (tune the constant); a very small project can dominate a small cohort's mean of ratios; days per sq.m. is not linear in area (fixed overhead), accepted for v1 per §9.
   - **Spec reference:** §3 (size cohorts, cohort baseline); §5 RR-7, RR-8
   - **Depends on:** T9
   - **Files touched:**
@@ -415,6 +473,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
     - X-7: the service performs **no writes**. `test('performs no repository save or delete calls')` using `vi.spyOn` on the repositories.
     - PR-10 partial states: `test('returns a coherent report for a project with no budget')`, `test('...with no milestones')`, `test('...with one milestone and one task')`. Each asserts populated empty collections rather than thrown errors or nulls.
     - Follows the existing integration-test convention (real `AppDataSource`, seeded user/project, cleanup in `afterAll`).
+    - **Ignores the `exclude_from_reporting` flag (DM-7, RR-10):** the flag only removes a project from the portfolio report; a project's own report must still be available. `test('returns a report for a project flagged excludeFromReporting')`.
   - **Non-breaking note:** New service, exercised only by its own tests. No existing service is modified — `BudgetService`, `TaskService`, and `MilestoneService` are read from via repositories, not changed. Nothing in the running app constructs this class until T17.
   - **Out of scope:** The HTTP route (T17); portfolio aggregation (T18).
 
@@ -440,7 +499,9 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
 
 - [ ] **T18. Implement `PortfolioReportService`**
   - **Spec reference:** §5 RR-2, RR-4, RR-5, RR-6, RR-7, RR-8; §2 DM-4; §6 X-4, X-5, X-7
-  - **Depends on:** T1, T9, T10, T11, T14
+  - **Depends on:** T1, T9, T10, T11, T14, T51
+  - **Added after review (DM-7, RR-10):** projects with `exclude_from_reporting = true` are filtered out **in the query**, before any aggregation, so that the status summary, KPIs, bubble points and cohort baselines all agree and an excluded project can never skew a cohort average. See the acceptance criteria below.
+  - **Implementation inputs from T14 (approved design):** build one `CohortProjectInput[]` from the filtered set and pass it to `computeCohortStats`, `computeDeviations` and `averageCostPerSqm` (the RR-5 KPI, so the KPI and the cohort figures share one definition: mean of per-project ratios). `durationDays` comes from T11's `projectDurationDays`, but pass **`null` for a completed project that has no `actual_end_date`**, otherwise the fallback to "today" makes its duration grow every day. Baselines use the **filtered** project set, so the default trailing-12-month range shrinks samples; the response must let the UI tell "no area" apart from "small sample" via `cohort === 'unknown'` rather than via `suppressionReason`.
   - **Files touched:**
     - `packages/backend/src/services/PortfolioReportService.ts` (new)
     - `packages/backend/src/services/PortfolioReportService.test.ts` (new)
@@ -453,6 +514,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
     - Status summary returns counts and total portfolio value per status (RR-4).
     - KPIs: active project count, total portfolio actual cost, average cost per sq.m. across **completed projects that have an area**, and on-time completion rate defined as completed projects whose `actual_end_date <= estimated_end_date` (RR-5). `test('excludes projects without an area from average cost per sq.m.')`.
     - Bubble points carry project name, client, area, cost, duration, and status (RR-6). Projects with **no area are returned in a separate collection**, never omitted (RR-6, DM-1). `test('returns area-less projects in a separate list rather than dropping them')`.
+    - **Excluded projects (DM-7, RR-10):** a project with `exclude_from_reporting = true` appears in **no** portfolio figure — not in the status summary counts or values, the KPIs, the bubble points, the no-area list, nor any cohort count, average or deviation. `test('excludes projects flagged excludeFromReporting from every panel')`, `test('includes a project by default when excludeFromReporting is false')`, `test('does not let an excluded project skew a cohort average')` (seed an extreme-cost excluded project beside normal ones and assert the cohort average ignores it).
     - Cohort stats and deviations delegate to T14's pure functions — no statistics are re-implemented here.
     - X-7: no writes. `test('performs no repository save or delete calls')`.
     - RR-9 states: `test('returns empty structures rather than throwing when no projects match')`, `test('signals that no baseline exists when no project is completed')`.
@@ -1041,13 +1103,18 @@ Not required by the spec's acceptance criteria. Each is independently landable a
   - **Depends on:** T50
   - A slide-over preserving dashboard context. The modal is correct for v1; revisit only if reporting grows.
 
+- [ ] **O5. Make exclusion visible**
+  - **Spec reference:** §2 DM-7; §5 RR-10
+  - **Depends on:** T53, T18, T41
+  - Excluded projects silently vanish from portfolio analytics, which is the requested behavior but can later look like missing data. Candidates: an "Excluded" badge on the project list/detail, and an "N projects excluded from these figures" note on the portfolio page (needs a count in the `PortfolioReport` payload, i.e. a contract change in T9/T21). Not requested for v1, so deliberately left out; revisit if the omission causes confusion.
+
 ---
 
 ## Notes for implementing agents
 
 - **This file is the progress source of truth.** Mark `[x]` and commit the checkbox with the work in the same commit.
 - **One task per session.** Each task is scoped to be implementable, tested, and committed in one focused session. If a task turns out larger than that, split it and add the split back to this document rather than expanding scope.
-- **Non-breaking by default.** Every task except T50 (and T3/T6, which add one optional form field each) is designed to merge to `main` without changing runtime behavior. If you find yourself needing to edit an existing test's assertions, stop — that is a signal the change is not additive, and it needs review.
+- **Non-breaking by default.** Every task except T50 (and T3/T6/T53, which add one optional form field each) is designed to merge to `main` without changing runtime behavior. If you find yourself needing to edit an existing test's assertions, stop — that is a signal the change is not additive, and it needs review.
 - **Respect the ⚠️ markers.** They now mean a hard ordering or commit constraint. Do not sequence around them silently.
 - **§D is binding.** The six decisions are resolved and encoded in the tasks that implement them. Do not substitute a different charting library, date-range rule, progress formula, or burndown unit. If implementation reveals a decision is actually unworkable, stop and raise it rather than quietly choosing an alternative.
 - **No e2e, no browser automation, no visual verification (D6).** Do not install Playwright or Cypress. Do not run browser checks or take screenshots. Automated coverage stops at Testing Library and supertest. The maintainer does UI testing manually — T48 and T50 have explicit maintainer-performed steps, and their checkboxes stay unmarked until that sign-off.
@@ -1062,9 +1129,9 @@ Waves of tasks with no unmet dependencies, safe to run in parallel within a wave
 ```json
 {
   "waves": [
-    { "id": 0,  "tasks": ["T1", "T4", "T7", "T8", "T9", "T15", "T22", "T23"] },
-    { "id": 1,  "tasks": ["T2", "T5", "T10", "T11", "T14", "T20", "T21"] },
-    { "id": 2,  "tasks": ["T3", "T6", "T12", "T24", "T25", "T26"] },
+    { "id": 0,  "tasks": ["T1", "T4", "T7", "T8", "T9", "T15", "T22", "T23", "T51"] },
+    { "id": 1,  "tasks": ["T2", "T5", "T10", "T11", "T14", "T20", "T21", "T52"] },
+    { "id": 2,  "tasks": ["T3", "T6", "T12", "T24", "T25", "T26", "T53"] },
     { "id": 3,  "tasks": ["T13", "T18"] },
     { "id": 4,  "tasks": ["T16"] },
     { "id": 5,  "tasks": ["T17"] },

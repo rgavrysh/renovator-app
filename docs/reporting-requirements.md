@@ -29,7 +29,7 @@ These were settled before writing the spec and constrain everything below.
 
 ## 2. Data-model prerequisites
 
-These are requirements, not implementation steps. The reports below cannot meet their acceptance criteria without them. All six have been accepted as in-scope for the reporting work.
+These are requirements, not implementation steps. The reports below cannot meet their acceptance criteria without them. DM-1 to DM-6 were accepted as in-scope at review; DM-7 was added afterwards at the maintainer's request.
 
 - **DM-1 Project area.** Add an optional numeric area in sq.m. to [Project](../packages/backend/src/entities/Project.ts) and to the project create/edit form. There is no size or area field today. Projects without a value are excluded from all area-based reporting and are counted in a visible "no area recorded" bucket rather than silently dropped.
 
@@ -42,6 +42,8 @@ These are requirements, not implementation steps. The reports below cannot meet 
 - **DM-5 Milestone progress exposure.** `calculateProgress`, `calculateMilestoneProgress`, and `getTimeline` already exist in [MilestoneService](../packages/backend/src/services/MilestoneService.ts) but have no HTTP route. Reports need these server-side rather than recomputed in the browser.
 
 - **DM-6 Modal size.** [Modal](../packages/frontend/src/components/ui/Modal.tsx) caps out at `size="xl"`, which is `max-w-4xl`. A report-scale width is required. Escape-key and backdrop-click dismissal are already handled by the component.
+
+- **DM-7 Exclude from reporting.** Add a per-project flag, defaulting to "included", that the renovator can set from the project's details. Every existing and new project is included in portfolio analytics unless the renovator deliberately marks it "Exclude from reporting". The flag applies to the portfolio report only (see RR-10); it never affects the project's own execution report.
 
 ---
 
@@ -113,6 +115,8 @@ Every number in both reports must resolve to exactly one of these definitions. A
 - **RR-8 Outlier identification.** Within each cohort, every project shows its deviation from the cohort average for both cost and duration, in raw and per-sq.m. terms. Outlier flagging is suppressed when a cohort has fewer than four completed projects, and the panel states why, because an early portfolio is too small for the label to carry meaning.
 
 - **RR-9 Empty states.** Clear messaging when no projects match the filters, when no projects have an area recorded, and when no projects are completed yet so no baseline exists.
+
+- **RR-10 Excluded projects.** A project flagged "Exclude from reporting" (DM-7) is omitted from every portfolio panel: status summary, KPIs, bubble chart, cohort averages and outlier deviations. It is omitted from the baseline as well as from the display, so excluding an unrepresentative project (a one-off, a test entry, a partial job) cannot skew the cohorts. The project's own execution report (Part 1) remains available regardless of the flag.
 
 ---
 

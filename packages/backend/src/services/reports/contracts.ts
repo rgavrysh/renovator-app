@@ -81,6 +81,14 @@ export type SizeCohort = 'small' | 'medium' | 'large' | 'unknown';
  */
 export type OutlierSuppressionReason = 'insufficient_sample';
 
+/**
+ * The per-sq.m. metrics outlier flagging is based on (RR-8). Raw cost and raw
+ * duration are reported as deviations but never flag on their own: a cohort
+ * band such as medium (50-90 sq.m.) spans a 1.8x range, so flagging raw cost
+ * would flag size rather than performance.
+ */
+export type OutlierMetric = 'costPerSqm' | 'daysPerSqm';
+
 // ---------------------------------------------------------------------------
 // Part 1: project execution report
 // ---------------------------------------------------------------------------
@@ -332,8 +340,10 @@ export interface PortfolioKpis {
   totalActualCost: number;
 
   /**
-   * Average cost per sq.m. across COMPLETED projects that have an area.
-   * `null` when none qualify.
+   * Average cost per sq.m. across COMPLETED projects that have an area: the
+   * arithmetic mean of each project's cost / area (the same definition as
+   * `CohortStats.averageCostPerSqm`), not total cost / total area. `null` when
+   * none qualify.
    */
   averageCostPerSqm: number | null;
 
@@ -365,10 +375,20 @@ export interface ProjectDeviation {
   daysPerSqmPercent: number | null;
 
   /**
-   * `true` when the project is flagged as an outlier. Always `false` while the
-   * cohort is suppressed.
+   * `true` when the project is flagged as an outlier: a COMPLETED project in an
+   * unsuppressed cohort whose cost per sq.m. or days per sq.m. is more than 25
+   * percent above or below the cohort average. Always `false` while the cohort
+   * is suppressed, and always `false` for a project that is not completed.
+   * Equivalent to `outlierMetrics.length > 0`.
    */
   isOutlier: boolean;
+
+  /**
+   * The metrics that triggered the flag, in the fixed order `costPerSqm`,
+   * `daysPerSqm`; empty unless `isOutlier`. Lets the UI explain the flag from
+   * data (e.g. "cost per sq.m. 38% above the cohort average").
+   */
+  outlierMetrics: OutlierMetric[];
 
   /** `true` when flagging was withheld for this project's cohort. */
   suppressed: boolean;
@@ -388,11 +408,25 @@ export interface CohortStats {
   /** Completed projects: the sample every figure below is computed from. */
   completedCount: number;
 
+  /**
+   * Completed projects that have a usable duration: the sample for
+   * `averageDurationDays` and `averageDaysPerSqm`. At most `completedCount`.
+   */
+  durationSampleCount: number;
+
   /** Average of `totalActual`; includes Unassigned cost (D5). */
   averageTotalCost: number | null;
   medianTotalCost: number | null;
+
+  /**
+   * Arithmetic MEAN OF PER-PROJECT RATIOS (each project's cost / area), not
+   * total cost / total area. Same definition as `PortfolioKpis`.
+   */
   averageCostPerSqm: number | null;
+
   averageDurationDays: number | null;
+
+  /** Mean of per-project ratios (each project's duration / area). */
   averageDaysPerSqm: number | null;
 
   /**
