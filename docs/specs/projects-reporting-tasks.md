@@ -124,7 +124,8 @@ No e2e runner will be added, and **agents must not run browser checks or attempt
 
 Purely additive groundwork. Nothing in this phase changes an existing screen's behavior except by adding one optional form field each in T3 and T6.
 
-- [ ] **T1. Add optional `area_sqm` to the Project entity and migration**
+- [x] **T1. Add optional `area_sqm` to the Project entity and migration**
+  - **Decision (maintainer, T1):** the `migration.test.ts` discovery-test criterion below is **intentionally skipped**. `getMigrationPaths()` is module-private and returns `[]` under `VITEST`, so it cannot be asserted as written, and the maintainer chose not to add a filesystem-based substitute. The up → down → up cycle was verified manually on a throwaway database instead. The same limitation applies to T4's equivalent criterion — confirm before implementing T4.
   - **Spec reference:** §2 DM-1; §7 "Capture area now"
   - **Depends on:** none
   - **Files touched:**
