@@ -258,7 +258,7 @@ Purely additive groundwork. Nothing in this phase changes an existing screen's b
 
 Added at the maintainer's request while T14 was being approved: a renovator can opt a project out of **portfolio** analytics, defaulting to included. Spec: DM-7, RR-10. The flag is a pure data-model addition (T51, T52), one optional form control (T53), and a filter in the portfolio query (added to T18). It never affects the project's own execution report (T16, T17). The pure metric kernel (T9–T14) is unaffected: it receives whatever project list it is given, and the exclusion is applied upstream in the query so every panel and every cohort baseline stays consistent.
 
-- [ ] **T51. Add `exclude_from_reporting` to the Project entity and migration**
+- [x] **T51. Add `exclude_from_reporting` to the Project entity and migration**
   - **Spec reference:** §2 DM-7; §5 RR-10
   - **Depends on:** none
   - **Files touched:**
