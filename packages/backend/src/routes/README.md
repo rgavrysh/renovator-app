@@ -213,3 +213,23 @@ Only the budget-item date field is documented here; see `routes/budgets.ts` for 
 - `expenseDate` only positions an expense on the time axis in reports. It never affects any budget total.
 - When `expenseDate` is blank, reports fall back to the item's creation date (`createdAt`) at read time.
 - Like other `date` columns, `expenseDate` is returned as a `YYYY-MM-DD` string.
+
+## Report Routes
+
+Base path: `/api/reports`
+
+> **Disabled by default.** The router is mounted in `index.ts` only when `REPORTS_ENABLED=true` (`config.reports.enabled`). With the flag unset, every `/api/reports/*` path returns the normal Express `404`. This is a plain config flag, not Unleash.
+
+### Endpoints
+
+#### Get Project Report
+- **GET** `/api/reports/projects/:projectId`
+- **Response**: `200 OK` with the project execution report (header money figures, progress, milestone rows including the always-present `unassigned` row, burndown series, `spendByMilestone`, `spendByCategory`). Read-only: no data is written.
+- **Errors**:
+  - `404` - `{ "error": "Project not found" }` for a missing project, a project owned by another user, or an invalid project id (deliberately indistinguishable; never `403`)
+  - `500` - `{ "error": "Failed to generate project report" }`
+  - `401` - Unauthorized
+
+### Notes
+- The authenticated user's ID is always used as the report owner; a report can never be requested unscoped.
+- A project flagged `excludeFromReporting` still has its own report; the flag only removes it from the portfolio report.

@@ -485,7 +485,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New service, exercised only by its own tests. No existing service is modified — `BudgetService`, `TaskService`, and `MilestoneService` are read from via repositories, not changed. Nothing in the running app constructs this class until T17.
   - **Out of scope:** The HTTP route (T17); portfolio aggregation (T18).
 
-- [ ] **T17. Add the project report endpoint behind the config flag**
+- [x] **T17. Add the project report endpoint behind the config flag**
   - **Spec reference:** §4 PR-3 – PR-9; §6 X-4, X-5, X-7; §2 DM-4
   - **Depends on:** T15, T16
   - **⚠️ Land behind a disabled default.** Mount the router only when `config.reports.enabled` is true, so on `main` with `REPORTS_ENABLED` unset the endpoint returns the normal 404 and the app is byte-for-byte unchanged. T50 flips the default once the UI exists.
