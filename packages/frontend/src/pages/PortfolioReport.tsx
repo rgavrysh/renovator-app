@@ -5,6 +5,7 @@ import { Container } from '../components/layout/Container';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { PortfolioFilterBar } from '../components/reports/PortfolioFilterBar';
+import { PortfolioBubblePanel } from '../components/reports/PortfolioBubblePanel';
 import { PortfolioKpiRow } from '../components/reports/PortfolioKpiRow';
 import { PortfolioStatusSummary } from '../components/reports/PortfolioStatusSummary';
 import { Spinner } from '../components/ui/Spinner';
@@ -92,11 +93,12 @@ export const PortfolioReport: React.FC = () => {
       {!showSpinner && error === null && (
         <div className="space-y-6" data-testid="portfolio-report-content">
           {PANEL_SLOTS.map(({ testId, titleKey }) => {
-            // T41 fills the status summary slot and T42 the KPI slot; the
-            // others stay placeholders.
+            // T41 fills the status summary slot, T42 the KPI slot and T43 the
+            // bubble slot; the others stay placeholders.
             const filled =
               (testId === 'portfolio-report-status-summary' ||
-                testId === 'portfolio-report-kpis') &&
+                testId === 'portfolio-report-kpis' ||
+                testId === 'portfolio-report-bubble') &&
               report !== null;
             return (
               <section
@@ -113,6 +115,12 @@ export const PortfolioReport: React.FC = () => {
                 )}
                 {filled && testId === 'portfolio-report-kpis' && (
                   <PortfolioKpiRow kpis={report.kpis} />
+                )}
+                {filled && testId === 'portfolio-report-bubble' && (
+                  <PortfolioBubblePanel
+                    projects={report.projects}
+                    projectsWithoutArea={report.projectsWithoutArea}
+                  />
                 )}
               </section>
             );

@@ -689,6 +689,13 @@
         "onTimeRate": "On-time completion rate",
         "onTimeRateDefinition": "Share of completed projects whose actual end date is on or before the estimated end date. Not an average schedule variance.",
         "onTimeRateEmpty": "No completed project with an actual end date matches the filters, so no rate can be calculated."
+      },
+      "bubble": {
+        "hint": "Each bubble is a project: further right is a larger area, higher and bigger is a higher total actual cost, and colour shows status. Select a bubble to open the project.",
+        "withoutAreaTitle_one": "{{count}} project has no area recorded",
+        "withoutAreaTitle_other": "{{count}} projects have no area recorded",
+        "withoutAreaPrompt": "These projects are not on the chart because they have no area. Open a project and add its area to include it.",
+        "noClient": "No client"
       }
     },
     "project": {

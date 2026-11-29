@@ -12,7 +12,7 @@ import {
 } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
 import * as apiModule from '../utils/api';
-import type { PortfolioReport as PortfolioReportPayload } from '../types/reports';
+import type { PortfolioReport as PortfolioReportPayload, ProjectBubblePoint } from '../types/reports';
 import { PortfolioReport } from './PortfolioReport';
 
 vi.mock('../utils/api', async (importOriginal) => {
@@ -57,6 +57,8 @@ const PANEL_TEST_IDS = [
 const fakeReport = {
   marker: 'portfolio',
   statusSummary: [],
+  projects: [],
+  projectsWithoutArea: [],
   kpis: {
     activeProjectCount: 0,
     totalActualCost: 0,
@@ -277,6 +279,8 @@ describe('PortfolioReport status summary', () => {
       { status: 'on_hold', projectCount: 1, totalValue: 200 },
       { status: 'completed', projectCount: 2, totalValue: 900 },
     ],
+    projects: [],
+    projectsWithoutArea: [],
     kpis: {
       activeProjectCount: 3,
       totalActualCost: 2600,
@@ -324,6 +328,8 @@ describe('PortfolioReport KPI row', () => {
   const kpiReport = {
     marker: 'portfolio',
     statusSummary: [],
+    projects: [],
+    projectsWithoutArea: [],
     kpis: {
       activeProjectCount: 4,
       totalActualCost: 56789.5,
@@ -346,6 +352,62 @@ describe('PortfolioReport KPI row', () => {
     expect(slot.getByTestId('portfolio-kpi-total-cost-value')).toHaveTextContent('$56,789.50');
     expect(slot.getByTestId('portfolio-kpi-cost-per-sqm-value')).toHaveTextContent('$321.25');
     expect(slot.getByTestId('portfolio-kpi-on-time-rate-value')).toHaveTextContent('62.5%');
+  });
+});
+
+describe('PortfolioReport bubble panel', () => {
+  const bubblePoint = (
+    overrides: Partial<ProjectBubblePoint> & Pick<ProjectBubblePoint, 'projectId' | 'name'>
+  ): ProjectBubblePoint => ({
+    clientName: null,
+    status: 'active',
+    areaSqm: 50,
+    totalActual: 10000,
+    durationDays: 30,
+    cohort: 'medium',
+    deviation: null,
+    ...overrides,
+  });
+
+  const bubbleReport = {
+    marker: 'portfolio',
+    statusSummary: [],
+    kpis: {
+      activeProjectCount: 2,
+      totalActualCost: 15000,
+      averageCostPerSqm: null,
+      onTimeCompletionRate: null,
+    },
+    projects: [bubblePoint({ projectId: 'with-area', name: 'Kitchen remodel' })],
+    projectsWithoutArea: [
+      bubblePoint({
+        projectId: 'no-area',
+        name: 'Loft conversion',
+        areaSqm: null,
+        cohort: 'unknown',
+        totalActual: 5000,
+      }),
+    ],
+  } as unknown as PortfolioReportPayload;
+
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(bubbleReport);
+    reportsConfig.enabled = true;
+  });
+
+  it('renders the payload projects and area-less list inside the bubble slot', async () => {
+    renderWithLocation('/reports');
+    const slot = within(await screen.findByTestId('portfolio-report-bubble'));
+
+    expect(slot.getByTestId('bubble-chart-panel')).toBeInTheDocument();
+    expect(slot.getByTestId('portfolio-bubble-no-area')).toHaveTextContent(
+      '1 project has no area recorded'
+    );
+    expect(slot.getByRole('link', { name: 'Loft conversion' })).toHaveAttribute(
+      'href',
+      '/projects/no-area'
+    );
   });
 });
 

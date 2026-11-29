@@ -983,7 +983,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New panel on the flag-gated page.
   - **Out of scope:** Cohort statistics (T44).
 
-- [ ] **T43. Portfolio bubble chart panel**
+- [x] **T43. Portfolio bubble chart panel**
+  - **Implementation note:** `PortfolioBubblePanel` is presentational and payload-driven with props `projects: ProjectBubblePoint[]` (`PortfolioReport.projects`, plotted) and `projectsWithoutArea: ProjectBubblePoint[]` (`PortfolioReport.projectsWithoutArea`, listed); the page fills only the `portfolio-report-bubble` slot. It wraps `BubbleChartPanel` unchanged and passes `onSelect` that calls `useNavigate()` to `/projects/:id` (the route in `router.tsx`); the primitive still never navigates. Area-less projects are listed beneath the chart in a section with a pluralised count heading and a prompt to add an area; each item shows name (a `Link` to `/projects/:id`), client (or "No client"), status badge and total actual cost. **Empty behavior:** with no plottable project the chart shows `BubbleChartPanel`'s own empty state, and the area-less list is still shown whenever the payload has area-less projects; the section is absent when there are none. The page-level RR-9 "no project has an area" message stays with T46. Layout: the list is a 1 / 2 / 3 column grid (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`), so it stacks on mobile. The page test's three fixtures gained `projects: []` and `projectsWithoutArea: []` (fixture additions, no assertion changed). Strings live under `reports.portfolio.bubble.*` (uk has the extra `_few`/`_many` plural forms).
   - **Spec reference:** §5 RR-6; §1 "Bubble chart axes"
   - **Depends on:** T26, T39, T40
   - **Files touched:**
