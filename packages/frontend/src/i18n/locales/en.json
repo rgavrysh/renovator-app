@@ -676,6 +676,19 @@
         "totalValue": "Total value",
         "narrowTo": "Show only {{status}} projects ({{count}})",
         "empty": "No statuses to show for the current filters."
+      },
+      "kpis": {
+        "hint": "Figures for the projects that match the current filters.",
+        "activeProjects": "Active projects",
+        "activeProjectsBasis": "Projects with the Active status.",
+        "totalActualCost": "Total actual cost",
+        "totalActualCostBasis": "Actual cost across all projects in the filters, including unassigned cost.",
+        "averageCostPerSqm": "Average cost per sq.m.",
+        "averageCostPerSqmBasis": "Completed projects with an area recorded.",
+        "averageCostPerSqmEmpty": "No completed project has an area recorded yet, so there is nothing to average. Add an area to a completed project to see this figure.",
+        "onTimeRate": "On-time completion rate",
+        "onTimeRateDefinition": "Share of completed projects whose actual end date is on or before the estimated end date. Not an average schedule variance.",
+        "onTimeRateEmpty": "No completed project with an actual end date matches the filters, so no rate can be calculated."
       }
     },
     "project": {

@@ -965,7 +965,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New panel on the flag-gated page.
   - **Out of scope:** KPIs (T42).
 
-- [ ] **T42. KPI row**
+- [x] **T42. KPI row**
+  - **Implementation note:** `PortfolioKpiRow` is presentational with a single prop `kpis: PortfolioKpis` (the payload block, RR-5), so it has nothing to derive from (X-4); the page fills only the `portfolio-report-kpis` slot. Contract nullability (T9/T18): `averageCostPerSqm` is `null` when no completed project has an area; `onTimeCompletionRate` is a 0-100 percent and `null` when no completed project has an actual end date to judge (a completed project without one is left out of numerator and denominator). Both render an em dash plus a hint, never `0`; a real `0` renders as `$0.00` / `0%`. Money via `formatCurrency`; the rate via `Intl.NumberFormat` (max 1 fraction digit) plus `%`. "Active project count" is the payload's `activeProjectCount` (projects with status `active` within the filters; it is `0`, not hidden, when the status filter excludes active). Each KPI shows a basis line; the on-time basis states the definition (actual end on or before estimated end) and that it is not an average schedule variance. The page test's `fakeReport` and `summaryReport` fixtures gained a `kpis` block (fixture addition, no assertion changed). Strings live under `reports.portfolio.kpis.*`.
   - **Spec reference:** §5 RR-5
   - **Depends on:** T39, T40
   - **Files touched:**

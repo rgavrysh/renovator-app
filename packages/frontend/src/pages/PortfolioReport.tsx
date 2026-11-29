@@ -5,6 +5,7 @@ import { Container } from '../components/layout/Container';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { PortfolioFilterBar } from '../components/reports/PortfolioFilterBar';
+import { PortfolioKpiRow } from '../components/reports/PortfolioKpiRow';
 import { PortfolioStatusSummary } from '../components/reports/PortfolioStatusSummary';
 import { Spinner } from '../components/ui/Spinner';
 import { usePortfolioFilters } from '../hooks/usePortfolioFilters';
@@ -91,8 +92,12 @@ export const PortfolioReport: React.FC = () => {
       {!showSpinner && error === null && (
         <div className="space-y-6" data-testid="portfolio-report-content">
           {PANEL_SLOTS.map(({ testId, titleKey }) => {
-            // T41 fills the status summary slot; the others stay placeholders.
-            const filled = testId === 'portfolio-report-status-summary' && report !== null;
+            // T41 fills the status summary slot and T42 the KPI slot; the
+            // others stay placeholders.
+            const filled =
+              (testId === 'portfolio-report-status-summary' ||
+                testId === 'portfolio-report-kpis') &&
+              report !== null;
             return (
               <section
                 key={testId}
@@ -100,11 +105,14 @@ export const PortfolioReport: React.FC = () => {
                 aria-label={t(titleKey)}
                 className={`rounded-linear border border-border p-4${filled ? '' : ' border-dashed'}`}
               >
-                {filled && (
+                {filled && testId === 'portfolio-report-status-summary' && (
                   <PortfolioStatusSummary
                     statusSummary={report.statusSummary}
                     onSelectStatus={narrowToStatus}
                   />
+                )}
+                {filled && testId === 'portfolio-report-kpis' && (
+                  <PortfolioKpiRow kpis={report.kpis} />
                 )}
               </section>
             );

@@ -51,9 +51,19 @@ const PANEL_TEST_IDS = [
 
 /**
  * The shell tests only need the panels' inputs to exist: the page renders the
- * (empty) status summary from `statusSummary` (T41); the marker is otherwise opaque.
+ * (empty) status summary from `statusSummary` (T41) and the KPI row from `kpis`
+ * (T42); the marker is otherwise opaque.
  */
-const fakeReport = { marker: 'portfolio', statusSummary: [] } as unknown as PortfolioReportPayload;
+const fakeReport = {
+  marker: 'portfolio',
+  statusSummary: [],
+  kpis: {
+    activeProjectCount: 0,
+    totalActualCost: 0,
+    averageCostPerSqm: null,
+    onTimeCompletionRate: null,
+  },
+} as unknown as PortfolioReportPayload;
 
 const renderAt = (entry: string) => {
   const routes: RouteObject[] = [{ path: '/reports', element: <PortfolioReport /> }];
@@ -267,6 +277,12 @@ describe('PortfolioReport status summary', () => {
       { status: 'on_hold', projectCount: 1, totalValue: 200 },
       { status: 'completed', projectCount: 2, totalValue: 900 },
     ],
+    kpis: {
+      activeProjectCount: 3,
+      totalActualCost: 2600,
+      averageCostPerSqm: null,
+      onTimeCompletionRate: null,
+    },
   } as unknown as PortfolioReportPayload;
 
   beforeEach(() => {
@@ -301,6 +317,35 @@ describe('PortfolioReport status summary', () => {
         '/api/reports/portfolio?status=completed&from=2026-01-01&to=2026-06-30'
       );
     });
+  });
+});
+
+describe('PortfolioReport KPI row', () => {
+  const kpiReport = {
+    marker: 'portfolio',
+    statusSummary: [],
+    kpis: {
+      activeProjectCount: 4,
+      totalActualCost: 56789.5,
+      averageCostPerSqm: 321.25,
+      onTimeCompletionRate: 62.5,
+    },
+  } as unknown as PortfolioReportPayload;
+
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(kpiReport);
+    reportsConfig.enabled = true;
+  });
+
+  it('renders the payload KPIs inside the KPI slot', async () => {
+    renderWithLocation('/reports');
+    const slot = within(await screen.findByTestId('portfolio-report-kpis'));
+
+    expect(slot.getByTestId('portfolio-kpi-active-projects-value')).toHaveTextContent('4');
+    expect(slot.getByTestId('portfolio-kpi-total-cost-value')).toHaveTextContent('$56,789.50');
+    expect(slot.getByTestId('portfolio-kpi-cost-per-sqm-value')).toHaveTextContent('$321.25');
+    expect(slot.getByTestId('portfolio-kpi-on-time-rate-value')).toHaveTextContent('62.5%');
   });
 });
 
