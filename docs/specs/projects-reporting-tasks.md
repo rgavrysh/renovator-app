@@ -887,7 +887,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
 
 ## Phase 5 — Portfolio report UI
 
-- [ ] **T38. Portfolio filter state and data hook**
+- [x] **T38. Portfolio filter state and data hook**
+  - **Implementation note:** URL format is the backend query contract verbatim: `?status=a,b&from=YYYY-MM-DD&to=YYYY-MM-DD` (archived is included only when `archived` is listed; there is no separate flag). Reads never throw and never rewrite the URL: a bad/unknown/repeated/blank `status` → default statuses; a malformed, repeated or reversed date → the whole default range; one valid bound takes the other's default (as T19 does). Writes serialize the full resolved state (statuses + both dates) so a bookmark pins the window (T19's echo rationale), preserve unrelated params and use `replace`; an empty status selection drops the `status` param (the backend cannot express "no statuses"). `usePortfolioFilters({ today? })` returns `{ filters, defaults, isDefault, setStatuses, narrowToStatus, setDateRange (returns false and no-ops on an invalid/reversed range), resetFilters }`. `usePortfolioReport(filters, enabled, { debounceMs? })` fetches immediately on mount, then debounces filter changes (300 ms, `PORTFOLIO_REPORT_DEBOUNCE_MS`); `loading` is also true while a change waits out the debounce; `reload` skips a pending debounce. Not-found is not special-cased (no per-project 404 on this endpoint).
   - **Spec reference:** §5 RR-2, RR-3; §6 X-4
   - **Depends on:** T19, T21, T22
   - **Files touched:**
