@@ -59,6 +59,7 @@ const fakeReport = {
   statusSummary: [],
   projects: [],
   projectsWithoutArea: [],
+  cohorts: [],
   kpis: {
     activeProjectCount: 0,
     totalActualCost: 0,
@@ -281,6 +282,7 @@ describe('PortfolioReport status summary', () => {
     ],
     projects: [],
     projectsWithoutArea: [],
+    cohorts: [],
     kpis: {
       activeProjectCount: 3,
       totalActualCost: 2600,
@@ -330,6 +332,7 @@ describe('PortfolioReport KPI row', () => {
     statusSummary: [],
     projects: [],
     projectsWithoutArea: [],
+    cohorts: [],
     kpis: {
       activeProjectCount: 4,
       totalActualCost: 56789.5,
@@ -378,6 +381,7 @@ describe('PortfolioReport bubble panel', () => {
       averageCostPerSqm: null,
       onTimeCompletionRate: null,
     },
+    cohorts: [],
     projects: [bubblePoint({ projectId: 'with-area', name: 'Kitchen remodel' })],
     projectsWithoutArea: [
       bubblePoint({
@@ -408,6 +412,94 @@ describe('PortfolioReport bubble panel', () => {
       'href',
       '/projects/no-area'
     );
+  });
+});
+
+describe('PortfolioReport cohort analysis', () => {
+  const cohortReport = {
+    marker: 'portfolio',
+    statusSummary: [],
+    projects: [],
+    projectsWithoutArea: [],
+    kpis: {
+      activeProjectCount: 0,
+      totalActualCost: 0,
+      averageCostPerSqm: null,
+      onTimeCompletionRate: null,
+    },
+    cohorts: [
+      {
+        cohort: 'small',
+        projectCount: 2,
+        completedCount: 2,
+        durationSampleCount: 2,
+        averageTotalCost: 12345.5,
+        medianTotalCost: 11000,
+        averageCostPerSqm: 410.25,
+        averageDurationDays: 45,
+        averageDaysPerSqm: 1.5,
+        outlierFlaggingSuppressed: true,
+        suppressionReason: 'insufficient_sample',
+      },
+      {
+        cohort: 'medium',
+        projectCount: 0,
+        completedCount: 0,
+        durationSampleCount: 0,
+        averageTotalCost: null,
+        medianTotalCost: null,
+        averageCostPerSqm: null,
+        averageDurationDays: null,
+        averageDaysPerSqm: null,
+        outlierFlaggingSuppressed: true,
+        suppressionReason: 'insufficient_sample',
+      },
+      {
+        cohort: 'large',
+        projectCount: 0,
+        completedCount: 0,
+        durationSampleCount: 0,
+        averageTotalCost: null,
+        medianTotalCost: null,
+        averageCostPerSqm: null,
+        averageDurationDays: null,
+        averageDaysPerSqm: null,
+        outlierFlaggingSuppressed: true,
+        suppressionReason: 'insufficient_sample',
+      },
+      {
+        cohort: 'unknown',
+        projectCount: 3,
+        completedCount: 1,
+        durationSampleCount: 0,
+        averageTotalCost: null,
+        medianTotalCost: null,
+        averageCostPerSqm: null,
+        averageDurationDays: null,
+        averageDaysPerSqm: null,
+        outlierFlaggingSuppressed: true,
+        suppressionReason: 'insufficient_sample',
+      },
+    ],
+  } as unknown as PortfolioReportPayload;
+
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(cohortReport);
+    reportsConfig.enabled = true;
+  });
+
+  it('renders the payload cohorts inside the cohort slot', async () => {
+    renderWithLocation('/reports');
+    const slot = within(await screen.findByTestId('portfolio-report-cohorts'));
+
+    expect(slot.getByTestId('portfolio-cohort-small-count')).toHaveTextContent('2');
+    expect(slot.getByTestId('portfolio-cohort-small-avg-cost')).toHaveTextContent('$12,345.50');
+    expect(slot.getByTestId('portfolio-cohort-medium-avg-cost')).toHaveTextContent('—');
+    expect(slot.getByTestId('portfolio-cohort-no-area-count')).toHaveTextContent(
+      '3 projects have no area recorded'
+    );
+    expect(slot.getByTestId('portfolio-cohort-baseline')).toHaveTextContent('completed projects only');
   });
 });
 

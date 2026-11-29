@@ -696,6 +696,42 @@
         "withoutAreaTitle_other": "{{count}} projects have no area recorded",
         "withoutAreaPrompt": "These projects are not on the chart because they have no area. Open a project and add its area to include it.",
         "noClient": "No client"
+      },
+      "cohorts": {
+        "bandsHint": "Projects are grouped by recorded area: under {{small}} sq.m., {{small}}–{{medium}} sq.m. (inclusive) and over {{medium}} sq.m. Raw totals and per-sq.m. values are shown side by side.",
+        "baseline": "Averages and medians come from completed projects only. In-progress projects are counted in Projects but not averaged.",
+        "scrollHint": "Scroll sideways to see every column.",
+        "completedCount": "Completed: {{count}}",
+        "groups": {
+          "raw": "Raw totals",
+          "perSqm": "Per sq.m."
+        },
+        "columns": {
+          "cohort": "Size band",
+          "projects": "Projects",
+          "averageTotalCost": "Average total cost",
+          "medianTotalCost": "Median total cost",
+          "averageDurationDays": "Average duration (days)",
+          "averageCostPerSqm": "Average cost per sq.m.",
+          "averageDaysPerSqm": "Average days per sq.m."
+        },
+        "bands": {
+          "small": {
+            "label": "Small",
+            "range": "Under {{max}} sq.m."
+          },
+          "medium": {
+            "label": "Medium",
+            "range": "{{min}}–{{max}} sq.m., inclusive"
+          },
+          "large": {
+            "label": "Large",
+            "range": "Over {{min}} sq.m."
+          }
+        },
+        "noAreaTitle_one": "{{count}} project has no area recorded",
+        "noAreaTitle_other": "{{count}} projects have no area recorded",
+        "noAreaHint": "These projects are not in any size band, so they have no cohort averages. They still count in the portfolio totals."
       }
     },
     "project": {
