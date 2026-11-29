@@ -1058,7 +1058,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
 
 ## Phase 6 — Cross-cutting hardening and enablement
 
-- [ ] **T47. i18n parity guardrail for report strings**
+- [x] **T47. i18n parity guardrail for report strings**
+  - **Implementation note:** `i18n/i18n.test.ts` is the central guardrail, scoped to `reports.*` (repo-wide drift stays out of scope). Parity compares **base keys** after stripping the i18next plural suffixes (`_zero|_one|_two|_few|_many|_other`), so en `_one/_other` vs uk `_one/_few/_many/_other` is not mis-flagged; each base key in one locale needs a non-empty variant in the other, no value may be empty, and a separate case checks each locale carries its own complete plural categories. The hardcoded-string scan uses the TypeScript compiler API (`typescript` is already a frontend dependency) over non-test files in `components/reports/` (incl. `charts/`) and `pages/PortfolioReport.tsx`. It flags JSX text and `{'literal'}` / ternary / `&&` / `||` literals in JSX children that contain a letter, and natural-language literals in user-facing attributes (`aria-label`, `title`, `placeholder`, `alt`, `label`, `description`, `name`, `unit`, `message`, `text`, and similar). It allows whitespace, punctuation/symbol-only text, numbers, `{expression}` content and every other attribute (className, data-testid, role, type, key, to, dataKey, ...). The scanner has its own unit tests against sample sources (including deliberate injected strings). A third case checks that every `t('literal')` key, every `'reports.…'` literal passed around as data, and every dynamic `reports.…${x}` template pattern resolves in `en.json` (plural-aware). No uk gaps and no hardcoded strings were found, so `uk.json` is unchanged.
   - **Spec reference:** §6 X-2
   - **Depends on:** T29 – T46 (all string-adding tasks)
   - **Files touched:**
