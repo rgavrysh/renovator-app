@@ -629,7 +629,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** A dependency addition plus a new file imported by nothing shipped. Because no page imports it yet, tree-shaking keeps the production bundle effectively unchanged. The `ResizeObserver` stub is additive to `setup.ts` — confirm the existing frontend suite still passes, since that file is shared by every frontend test.
   - **Out of scope:** Actual chart components (T24–T26). Do **not** install Playwright or any browser-based visual testing (D6).
 
-- [ ] **T24. Line chart panel primitive**
+- [x] **T24. Line chart panel primitive**
   - **Spec reference:** §4 PR-6, PR-7; §6 X-6
   - **Depends on:** T21, T23
   - **Files touched:**
