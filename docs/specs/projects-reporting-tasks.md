@@ -582,7 +582,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
 
 ## Phase 3 — Frontend data layer and chart foundation
 
-- [ ] **T21. Mirror the report contracts on the frontend**
+- [x] **T21. Mirror the report contracts on the frontend**
   - **Spec reference:** §3; §6 X-4
   - **Depends on:** T9
   - **Files touched:**

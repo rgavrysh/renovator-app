@@ -1,0 +1,236 @@
+{
+  "$comment": "GENERATED FILE - do not edit by hand. Produced by `node scripts/report-contract-fixture.mjs` from packages/backend/src/services/reports/contracts.ts (TypeScript compiler API, parse only). Regenerate after any backend contract change; `--check` fails when this file is stale.",
+  "source": "packages/backend/src/services/reports/contracts.ts",
+  "types": {
+    "BudgetHealth": {
+      "kind": "union",
+      "members": [
+        "'critical'",
+        "'ok'",
+        "'warning'"
+      ]
+    },
+    "BurndownPoint": {
+      "kind": "interface",
+      "fields": {
+        "date": "IsoDate",
+        "value": "number"
+      }
+    },
+    "BurndownSeries": {
+      "kind": "interface",
+      "fields": {
+        "planned": "BurndownPoint[]",
+        "actualRemaining": "BurndownPoint[]",
+        "remainingTaskCount": "BurndownPoint[]",
+        "remainingTaskValue": "BurndownPoint[]",
+        "todayMarker": "IsoDate"
+      }
+    },
+    "CohortStats": {
+      "kind": "interface",
+      "fields": {
+        "cohort": "SizeCohort",
+        "projectCount": "number",
+        "completedCount": "number",
+        "durationSampleCount": "number",
+        "averageTotalCost": "number | null",
+        "medianTotalCost": "number | null",
+        "averageCostPerSqm": "number | null",
+        "averageDurationDays": "number | null",
+        "averageDaysPerSqm": "number | null",
+        "outlierFlaggingSuppressed": "boolean",
+        "suppressionReason": "OutlierSuppressionReason | null"
+      }
+    },
+    "IsoDate": {
+      "kind": "alias",
+      "type": "string"
+    },
+    "MilestoneReportRow": {
+      "kind": "interface",
+      "fields": {
+        "milestoneId": "string | null",
+        "isUnassigned": "boolean",
+        "name": "string",
+        "orderIndex": "number | null",
+        "targetDate": "IsoDate | null",
+        "completedDate": "IsoDate | null",
+        "status": "ReportMilestoneStatus | null",
+        "scheduleVarianceDays": "number | null",
+        "isOverdue": "boolean",
+        "taskCount": "number",
+        "completedTaskCount": "number",
+        "actualCost": "number"
+      }
+    },
+    "OutlierMetric": {
+      "kind": "union",
+      "members": [
+        "'costPerSqm'",
+        "'daysPerSqm'"
+      ]
+    },
+    "OutlierSuppressionReason": {
+      "kind": "alias",
+      "type": "'insufficient_sample'"
+    },
+    "PortfolioFilters": {
+      "kind": "interface",
+      "fields": {
+        "statuses": "ReportProjectStatus[]",
+        "from": "IsoDate",
+        "to": "IsoDate"
+      }
+    },
+    "PortfolioKpis": {
+      "kind": "interface",
+      "fields": {
+        "activeProjectCount": "number",
+        "totalActualCost": "number",
+        "averageCostPerSqm": "number | null",
+        "onTimeCompletionRate": "number | null"
+      }
+    },
+    "PortfolioReport": {
+      "kind": "interface",
+      "fields": {
+        "filters": "PortfolioFilters",
+        "kpis": "PortfolioKpis",
+        "statusSummary": "StatusSummaryRow[]",
+        "projects": "ProjectBubblePoint[]",
+        "projectsWithoutArea": "ProjectBubblePoint[]",
+        "cohorts": "CohortStats[]"
+      }
+    },
+    "ProjectBubblePoint": {
+      "kind": "interface",
+      "fields": {
+        "projectId": "string",
+        "name": "string",
+        "clientName": "string | null",
+        "status": "ReportProjectStatus",
+        "areaSqm": "number | null",
+        "totalActual": "number",
+        "durationDays": "number | null",
+        "cohort": "SizeCohort",
+        "deviation": "ProjectDeviation | null"
+      }
+    },
+    "ProjectDeviation": {
+      "kind": "interface",
+      "fields": {
+        "costAbsolute": "number | null",
+        "costPercent": "number | null",
+        "costPerSqmAbsolute": "number | null",
+        "costPerSqmPercent": "number | null",
+        "durationAbsolute": "number | null",
+        "durationPercent": "number | null",
+        "daysPerSqmAbsolute": "number | null",
+        "daysPerSqmPercent": "number | null",
+        "isOutlier": "boolean",
+        "outlierMetrics": "OutlierMetric[]",
+        "suppressed": "boolean",
+        "suppressionReason": "OutlierSuppressionReason | null"
+      }
+    },
+    "ProjectProgress": {
+      "kind": "interface",
+      "fields": {
+        "milestoneCountPercent": "number",
+        "costWeightedPercent": "number | null",
+        "milestoneCount": "number",
+        "completedMilestoneCount": "number"
+      }
+    },
+    "ProjectReport": {
+      "kind": "interface",
+      "fields": {
+        "header": "ProjectReportHeader",
+        "progress": "ProjectProgress",
+        "milestones": "MilestoneReportRow[]",
+        "burndown": "BurndownSeries",
+        "spendByMilestone": "SpendSlice[]",
+        "spendByCategory": "SpendSlice[]"
+      }
+    },
+    "ProjectReportHeader": {
+      "kind": "interface",
+      "fields": {
+        "projectId": "string",
+        "name": "string",
+        "clientName": "string | null",
+        "status": "ReportProjectStatus",
+        "startDate": "IsoDate | null",
+        "estimatedEndDate": "IsoDate | null",
+        "actualEndDate": "IsoDate | null",
+        "totalActual": "number",
+        "totalEstimated": "number",
+        "varianceAbsolute": "number",
+        "variancePercent": "number | null",
+        "budgetHealth": "BudgetHealth",
+        "realizedToDate": "number",
+        "committedTotal": "number"
+      }
+    },
+    "ReportBudgetCategory": {
+      "kind": "union",
+      "members": [
+        "'contingency'",
+        "'equipment'",
+        "'labor'",
+        "'materials'",
+        "'other'",
+        "'permits'",
+        "'subcontractors'"
+      ]
+    },
+    "ReportMilestoneStatus": {
+      "kind": "union",
+      "members": [
+        "'completed'",
+        "'in_progress'",
+        "'not_started'",
+        "'overdue'"
+      ]
+    },
+    "ReportProjectStatus": {
+      "kind": "union",
+      "members": [
+        "'active'",
+        "'archived'",
+        "'completed'",
+        "'on_hold'",
+        "'planning'"
+      ]
+    },
+    "SizeCohort": {
+      "kind": "union",
+      "members": [
+        "'large'",
+        "'medium'",
+        "'small'",
+        "'unknown'"
+      ]
+    },
+    "SpendSlice": {
+      "kind": "interface",
+      "fields": {
+        "key": "string",
+        "label": "string",
+        "amount": "number",
+        "isUnassigned": "boolean",
+        "itemsOnly": "boolean",
+        "category": "ReportBudgetCategory | null"
+      }
+    },
+    "StatusSummaryRow": {
+      "kind": "interface",
+      "fields": {
+        "status": "ReportProjectStatus",
+        "projectCount": "number",
+        "totalValue": "number"
+      }
+    }
+  }
+}
