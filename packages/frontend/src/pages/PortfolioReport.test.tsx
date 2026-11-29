@@ -12,7 +12,15 @@ import {
 } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
 import * as apiModule from '../utils/api';
-import type { PortfolioReport as PortfolioReportPayload, ProjectBubblePoint } from '../types/reports';
+import en from '../i18n/locales/en.json';
+import uk from '../i18n/locales/uk.json';
+import type {
+  CohortStats,
+  PortfolioReport as PortfolioReportPayload,
+  ProjectBubblePoint,
+  ReportProjectStatus,
+  SizeCohort,
+} from '../types/reports';
 import { PortfolioReport } from './PortfolioReport';
 
 vi.mock('../utils/api', async (importOriginal) => {
@@ -655,5 +663,313 @@ describe('reports route registration', () => {
     expect(shellChildren(router).map((route) => route.path)).toEqual(
       expect.arrayContaining(['dashboard', 'work-items-library', 'suppliers'])
     );
+  });
+});
+
+describe('PortfolioReport empty states (RR-9)', () => {
+  const EMPTY_STATE_TEST_IDS = [
+    'portfolio-empty-no-match',
+    'portfolio-empty-no-area',
+    'portfolio-empty-no-baseline',
+  ] as const;
+
+  const point = (
+    projectId: string,
+    overrides: Partial<ProjectBubblePoint> = {}
+  ): ProjectBubblePoint => ({
+    projectId,
+    name: `Project ${projectId}`,
+    clientName: null,
+    status: 'active',
+    areaSqm: 40,
+    totalActual: 1000,
+    durationDays: 30,
+    cohort: 'small',
+    deviation: null,
+    ...overrides,
+  });
+
+  const withoutArea = (projectId: string, overrides: Partial<ProjectBubblePoint> = {}) =>
+    point(projectId, { areaSqm: null, cohort: 'unknown', ...overrides });
+
+  const cohortStats = (cohort: SizeCohort, overrides: Partial<CohortStats> = {}): CohortStats => ({
+    cohort,
+    projectCount: 0,
+    completedCount: 0,
+    durationSampleCount: 0,
+    averageTotalCost: null,
+    medianTotalCost: null,
+    averageCostPerSqm: null,
+    averageDurationDays: null,
+    averageDaysPerSqm: null,
+    outlierFlaggingSuppressed: true,
+    suppressionReason: 'insufficient_sample',
+    ...overrides,
+  });
+
+  const allCohorts = (overrides: Partial<Record<SizeCohort, Partial<CohortStats>>> = {}) =>
+    (['small', 'medium', 'large', 'unknown'] as const).map((cohort) =>
+      cohortStats(cohort, overrides[cohort])
+    );
+
+  const summaryRows = (counts: Partial<Record<ReportProjectStatus, number>>) =>
+    (['planning', 'active', 'on_hold', 'completed'] as const).map((status) => ({
+      status,
+      projectCount: counts[status] ?? 0,
+      totalValue: (counts[status] ?? 0) * 1000,
+    }));
+
+  const buildReport = (overrides: Partial<PortfolioReportPayload>): PortfolioReportPayload => ({
+    filters: { statuses: ['planning', 'active', 'on_hold', 'completed'], from: '2025-06-15', to: '2026-06-15' },
+    kpis: {
+      activeProjectCount: 0,
+      totalActualCost: 0,
+      averageCostPerSqm: null,
+      onTimeCompletionRate: null,
+    },
+    statusSummary: summaryRows({}),
+    projects: [],
+    projectsWithoutArea: [],
+    cohorts: allCohorts(),
+    ...overrides,
+  });
+
+  /** Nothing matches: the backend still answers 200 with zero rows. */
+  const noMatchReport = buildReport({});
+
+  /** Two area-less projects, none completed. */
+  const noAreaReport = buildReport({
+    statusSummary: summaryRows({ active: 2 }),
+    projectsWithoutArea: [withoutArea('a1'), withoutArea('a2')],
+    cohorts: allCohorts({ unknown: { projectCount: 2 } }),
+  });
+
+  /** Plottable projects, none completed. */
+  const noBaselineReport = buildReport({
+    statusSummary: summaryRows({ active: 2 }),
+    projects: [point('b1'), point('b2', { areaSqm: 70, cohort: 'medium' })],
+    cohorts: allCohorts({ small: { projectCount: 1 }, medium: { projectCount: 1 } }),
+  });
+
+  /** Plottable projects with a completed baseline and a project without area. */
+  const healthyReport = buildReport({
+    statusSummary: summaryRows({ active: 1, completed: 1 }),
+    projects: [point('c1', { status: 'completed' }), point('c2')],
+    projectsWithoutArea: [withoutArea('c3')],
+    cohorts: allCohorts({
+      small: { projectCount: 2, completedCount: 1 },
+      unknown: { projectCount: 1 },
+    }),
+  });
+
+  const expectNoEmptyStates = () => {
+    for (const testId of EMPTY_STATE_TEST_IDS) {
+      expect(screen.queryByTestId(testId)).not.toBeInTheDocument();
+    }
+  };
+
+  const expectAllPanels = () => {
+    for (const testId of PANEL_TEST_IDS) {
+      expect(screen.getByTestId(testId)).toBeInTheDocument();
+    }
+  };
+
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(healthyReport);
+    reportsConfig.enabled = true;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows a no-match state with a reset action', async () => {
+    get.mockResolvedValue(noMatchReport);
+    renderWithLocation('/reports?status=completed&from=2026-01-01&to=2026-02-01');
+
+    const state = within(await screen.findByTestId('portfolio-empty-no-match'));
+    expect(state.getByRole('heading', { name: 'No projects match these filters' })).toBeInTheDocument();
+    expect(state.getByText(/Try widening the date range/)).toBeInTheDocument();
+    expect(state.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
+    // The other two cases are not claimed when nothing matched at all.
+    expect(screen.queryByTestId('portfolio-empty-no-area')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('portfolio-empty-no-baseline')).not.toBeInTheDocument();
+  });
+
+  it('restores the default filters when the reset action is used', async () => {
+    // Only Date is faked so promises and the debounce timer keep working.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+    get.mockImplementation(async (endpoint: string) =>
+      endpoint.includes('from=2026-01-01') ? noMatchReport : healthyReport
+    );
+    renderWithLocation('/reports?status=completed&from=2026-01-01&to=2026-02-01&view=keep');
+
+    await userEvent.click(
+      await within(await screen.findByTestId('portfolio-empty-no-match')).findByRole('button', {
+        name: 'Reset filters',
+      })
+    );
+
+    // The filter params are cleared (the defaults are implicit); unrelated ones stay.
+    expect(searchParams().get('status')).toBeNull();
+    expect(searchParams().get('from')).toBeNull();
+    expect(searchParams().get('to')).toBeNull();
+    expect(searchParams().get('view')).toBe('keep');
+    const filters = within(screen.getByTestId('portfolio-report-filters'));
+    expect((filters.getByLabelText('From') as HTMLInputElement).value).toBe('2025-06-15');
+    expect((filters.getByLabelText('To') as HTMLInputElement).value).toBe('2026-06-15');
+    expect(filters.getByRole('checkbox', { name: 'Active' })).toBeChecked();
+    expect(filters.getByRole('checkbox', { name: 'Archived' })).not.toBeChecked();
+    await waitFor(() => {
+      expect(portfolioRequests().at(-1)).toBe(
+        '/api/reports/portfolio?status=planning,active,on_hold,completed&from=2025-06-15&to=2026-06-15'
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('portfolio-empty-no-match')).not.toBeInTheDocument();
+    });
+    expectNoEmptyStates();
+  });
+
+  it('does not offer a no-op reset when the default view itself is empty', async () => {
+    get.mockResolvedValue(noMatchReport);
+    renderWithLocation('/reports');
+
+    const state = within(await screen.findByTestId('portfolio-empty-no-match'));
+    expect(state.getByText(/There are no projects in the default view/)).toBeInTheDocument();
+    expect(state.queryByRole('button', { name: 'Reset filters' })).not.toBeInTheDocument();
+  });
+
+  it('keeps every panel mounted alongside the no-match state', async () => {
+    get.mockResolvedValue(noMatchReport);
+    renderWithLocation('/reports?status=completed&from=2026-01-01&to=2026-02-01');
+
+    await screen.findByTestId('portfolio-empty-no-match');
+    expectAllPanels();
+    // The status summary still reports the (zero) rows the server sent.
+    expect(screen.getByTestId('portfolio-status-row-completed')).toHaveTextContent('0');
+  });
+
+  it('shows a no-area state linking to project editing', async () => {
+    get.mockResolvedValue(noAreaReport);
+    renderWithLocation('/reports');
+
+    const state = within(await screen.findByTestId('portfolio-empty-no-area'));
+    expect(state.getByRole('heading', { name: 'No project has an area recorded' })).toBeInTheDocument();
+    expect(state.getByRole('link', { name: 'Add area: Project a1' })).toHaveAttribute(
+      'href',
+      '/projects/a1/edit'
+    );
+    expect(state.getByRole('link', { name: 'Add area: Project a2' })).toHaveAttribute(
+      'href',
+      '/projects/a2/edit'
+    );
+    expect(screen.queryByTestId('portfolio-empty-no-match')).not.toBeInTheDocument();
+  });
+
+  it('keeps the other panels when no project has an area', async () => {
+    get.mockResolvedValue(noAreaReport);
+    renderWithLocation('/reports');
+
+    await screen.findByTestId('portfolio-empty-no-area');
+    expectAllPanels();
+    // The area-less list and the status rows still come from the payload.
+    expect(screen.getByTestId('portfolio-bubble-no-area')).toBeInTheDocument();
+    expect(screen.getByTestId('portfolio-status-row-active')).toHaveTextContent('2');
+    // Nothing is completed in this payload, so both partial states are shown, as distinct messages.
+    expect(screen.getByTestId('portfolio-empty-no-baseline')).toBeInTheDocument();
+  });
+
+  it('lists only a few edit links and points to the full list for the rest', async () => {
+    const many = Array.from({ length: 7 }, (_, index) => withoutArea(`m${index + 1}`));
+    get.mockResolvedValue(
+      buildReport({
+        statusSummary: summaryRows({ active: 7 }),
+        projectsWithoutArea: many,
+        cohorts: allCohorts({ unknown: { projectCount: 7 } }),
+      })
+    );
+    renderWithLocation('/reports');
+
+    const state = within(await screen.findByTestId('portfolio-empty-no-area'));
+    expect(state.getAllByRole('link')).toHaveLength(5);
+    expect(state.getByText('Other projects with no area are listed below the chart.')).toBeInTheDocument();
+    expect(screen.getByTestId('portfolio-bubble-no-area')).toBeInTheDocument();
+  });
+
+  it('tells no-area apart from no-baseline when the only completed project has no area', async () => {
+    get.mockResolvedValue(
+      buildReport({
+        statusSummary: summaryRows({ completed: 1 }),
+        projectsWithoutArea: [withoutArea('d1', { status: 'completed' })],
+        cohorts: allCohorts({ unknown: { projectCount: 1, completedCount: 1 } }),
+      })
+    );
+    renderWithLocation('/reports');
+
+    await screen.findByTestId('portfolio-empty-no-area');
+    expect(screen.queryByTestId('portfolio-empty-no-baseline')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('portfolio-empty-no-match')).not.toBeInTheDocument();
+  });
+
+  it('shows a no-baseline state when nothing is completed', async () => {
+    get.mockResolvedValue(noBaselineReport);
+    renderWithLocation('/reports');
+
+    const state = within(await screen.findByTestId('portfolio-empty-no-baseline'));
+    expect(state.getByRole('heading', { name: 'No completed projects yet' })).toBeInTheDocument();
+    expect(state.getByText(/there is no baseline to compare against yet/)).toBeInTheDocument();
+    expect(screen.queryByTestId('portfolio-empty-no-match')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('portfolio-empty-no-area')).not.toBeInTheDocument();
+  });
+
+  it('keeps the other panels when nothing is completed', async () => {
+    get.mockResolvedValue(noBaselineReport);
+    renderWithLocation('/reports');
+
+    await screen.findByTestId('portfolio-empty-no-baseline');
+    expectAllPanels();
+    expect(screen.getByTestId('bubble-chart-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('portfolio-status-row-active')).toHaveTextContent('2');
+    expect(screen.getByTestId('portfolio-cohort-small-count')).toHaveTextContent('1');
+  });
+
+  it('shows none of the three states for a payload with projects, areas and a baseline', async () => {
+    renderWithLocation('/reports');
+
+    await screen.findByTestId('portfolio-report-content');
+    expectNoEmptyStates();
+    expectAllPanels();
+  });
+
+  it('does not show an empty state while the report is loading or has failed', async () => {
+    get.mockReturnValue(new Promise(() => {}));
+    const { unmount } = renderWithLocation('/reports');
+    expect(screen.getByTestId('portfolio-report-loading')).toBeInTheDocument();
+    expectNoEmptyStates();
+    unmount();
+
+    get.mockReset();
+    get.mockRejectedValue(new Error('boom'));
+    renderWithLocation('/reports');
+    await screen.findByTestId('portfolio-report-error');
+    expectNoEmptyStates();
+  });
+
+  const flatten = (node: unknown, prefix = ''): string[] => {
+    if (typeof node !== 'object' || node === null) {
+      return [prefix];
+    }
+    return Object.entries(node).flatMap(([key, child]) =>
+      flatten(child, prefix ? `${prefix}.${key}` : key)
+    );
+  };
+
+  it('has identical empty-state keys in en.json and uk.json', () => {
+    const enKeys = flatten(en.reports.portfolio.empty).sort();
+    expect(enKeys.length).toBeGreaterThan(0);
+    expect(flatten(uk.reports.portfolio.empty).sort()).toEqual(enKeys);
   });
 });

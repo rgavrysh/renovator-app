@@ -776,6 +776,24 @@
             "unknown": "Outlier flagging is not available for this size band. Deviations are still shown."
           }
         }
+      },
+      "empty": {
+        "noMatch": {
+          "title": "No projects match these filters",
+          "descriptionFiltered": "Try widening the date range or selecting more statuses, or go back to the default view.",
+          "descriptionDefault": "There are no projects in the default view (trailing 12 months, archived excluded). Widen the date range or include archived projects using the filters above.",
+          "reset": "Reset filters"
+        },
+        "noArea": {
+          "title": "No project has an area recorded",
+          "description": "Without an area, projects cannot be placed on the chart, grouped into size bands or compared for outliers. Add an area to your projects to make this report useful. The sooner it is captured, the fewer gaps the data will have.",
+          "action": "Add area: {{name}}",
+          "more": "Other projects with no area are listed below the chart."
+        },
+        "noBaseline": {
+          "title": "No completed projects yet",
+          "description": "No project in this view is completed, so there is no baseline to compare against yet. Averages, medians and outlier flags appear once projects with a recorded area are completed."
+        }
       }
     },
     "project": {
