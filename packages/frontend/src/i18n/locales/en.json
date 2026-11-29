@@ -687,6 +687,19 @@
           }
         },
         "resourcesExcluded": "Resource costs are excluded from actual cost and budget totals."
+      },
+      "progress": {
+        "milestone": {
+          "label": "Milestone completion",
+          "description": "Share of milestones marked completed, regardless of their size or cost.",
+          "detail": "{{completed}} of {{total}} milestones completed"
+        },
+        "costWeighted": {
+          "label": "Cost-weighted completion",
+          "description": "Actual cost of completed milestones as a share of the estimated budget.",
+          "unavailable": "Not available: the project has no estimated budget."
+        },
+        "hint": "These two figures measure different things and can legitimately differ. Milestone completion counts every milestone equally, so one finished milestone can read 100%. Cost-weighted completion weighs work by money and can exceed 100% when completed milestones have already cost more than the whole estimate."
       }
     }
   }

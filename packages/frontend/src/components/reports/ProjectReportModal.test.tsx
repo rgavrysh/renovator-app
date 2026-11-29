@@ -21,7 +21,15 @@ vi.mock('../../utils/api', async (importOriginal) => {
 const get = vi.mocked(apiModule.apiClient.get);
 
 /** The shell never inspects the payload, so an opaque marker object is enough. */
-const fakeReport = { header: { name: 'Kitchen' } } as unknown as ProjectReport;
+const fakeReport = {
+  header: { name: 'Kitchen' },
+  progress: {
+    milestoneCountPercent: 0,
+    costWeightedPercent: null,
+    milestoneCount: 0,
+    completedMilestoneCount: 0,
+  },
+} as unknown as ProjectReport;
 
 const BLOCK_TEST_IDS = [
   'project-report-header',
@@ -216,6 +224,7 @@ describe('ProjectReportModal header block', () => {
 
   it('mounts the header block inside the header slot', async () => {
     get.mockResolvedValue({
+      progress: fakeReport.progress,
       header: {
         projectId: 'p1',
         name: 'Bathroom refit',
@@ -244,5 +253,37 @@ describe('ProjectReportModal header block', () => {
     ).toBeInTheDocument();
     // The other slots stay untouched placeholders.
     expect(screen.getByTestId('project-report-progress')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectReportModal progress block', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('mounts the progress block inside the progress slot', async () => {
+    get.mockResolvedValue({
+      ...fakeReport,
+      progress: {
+        milestoneCountPercent: 100,
+        costWeightedPercent: 130,
+        milestoneCount: 1,
+        completedMilestoneCount: 1,
+      },
+    } as unknown as ProjectReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-progress');
+    expect(within(slot).getByText('Milestone completion')).toBeInTheDocument();
+    expect(within(slot).getByText('Cost-weighted completion')).toBeInTheDocument();
+    expect(within(slot).getByTestId('project-report-progress-milestone-value')).toHaveTextContent(
+      '100%'
+    );
+    expect(
+      within(slot).getByTestId('project-report-progress-cost-weighted-value')
+    ).toHaveTextContent('130%');
+    // The other slots stay untouched placeholders.
+    expect(screen.getByTestId('project-report-milestones')).toBeInTheDocument();
   });
 });

@@ -737,7 +737,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New component mounted only inside the unreachable T28 modal.
   - **Out of scope:** Progress (T30); charts (T32–T35).
 
-- [ ] **T30. Progress block**
+- [x] **T30. Progress block**
+  - **Implementation note:** `ProjectProgressBlock` takes `{ progress: ProjectProgress }` (the payload's `progress` block) and renders both figures from it without recomputing anything. Two side-by-side cards, "Milestone completion" (with an "N of M milestones completed" detail from `completedMilestoneCount`/`milestoneCount`) and "Cost-weighted completion", plus a hint paragraph explaining why they differ. Each card has a visual bar (`role="progressbar"`, `aria-valuetext` carries the real figure); the bar width is capped at 100% but the number text is formatted with `Intl.NumberFormat` (max 1 fraction digit) and is **never clamped**, so 130 renders `130%`. A `null` or non-finite cost-weighted value renders an em dash, an empty bar and an "estimate missing" note; `0` renders `0%`. Mounted by `ProjectReportModal` in the `project-report-progress` slot only. i18n under `reports.project.progress.*` (en/uk parity, asserted). The existing modal test fixtures gained a `progress` block (fixture data only, no assertions changed) because the slot now reads `report.progress`.
   - **Spec reference:** §4 PR-4; §7 "Add cost-weighted progress"
   - **Depends on:** T28
   - **Files touched:**

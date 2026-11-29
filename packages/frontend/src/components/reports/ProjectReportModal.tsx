@@ -6,6 +6,7 @@ import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 import { useProjectReport } from '../../hooks/useProjectReport';
 import { ProjectReportHeader } from './ProjectReportHeader';
+import { ProjectProgressBlock } from './ProjectProgressBlock';
 
 export interface ProjectReportModalProps {
   /** Project to report on. Nothing is fetched while this is `null`. */
@@ -90,6 +91,8 @@ export const ProjectReportModal: React.FC<ProjectReportModalProps> = ({
               >
                 {testId === 'project-report-header' ? (
                   <ProjectReportHeader header={report.header} />
+                ) : testId === 'project-report-progress' ? (
+                  <ProjectProgressBlock progress={report.progress} />
                 ) : (
                   <h3 className="text-ui font-medium text-gray-700">{t(titleKey)}</h3>
                 )}
