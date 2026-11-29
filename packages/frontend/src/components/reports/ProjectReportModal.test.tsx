@@ -1,8 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as apiModule from '../../utils/api';
-import type { ProjectReport } from '../../types/reports';
+import type {
+  BurndownSeries,
+  MilestoneReportRow,
+  ProjectProgress,
+  ProjectReport,
+  ProjectReportHeader,
+  SpendSlice,
+} from '../../types/reports';
 import en from '../../i18n/locales/en.json';
 import uk from '../../i18n/locales/uk.json';
 import { ProjectReportModal } from './ProjectReportModal';
@@ -609,5 +616,537 @@ describe('ProjectReportModal spend by category panel', () => {
     expect(within(slot).getByRole('status')).toHaveTextContent(en.reports.charts.donut.empty);
     expect(slot.querySelectorAll('.recharts-pie-sector')).toHaveLength(0);
     expect(within(slot).getByText(en.reports.project.spendByCategory.caption)).toBeInTheDocument();
+  });
+});
+
+/**
+ * T36 / PR-10: empty and partial states at modal level.
+ *
+ * Unlike the shell fixtures above (opaque markers), these payloads are fully
+ * typed and mirror what the backend actually emits: `ProjectReportService`
+ * assembles the header, rows and slices, and the pure kernels
+ * (`metrics/{money,progress,burndown,schedule}.ts`) produce the progress and
+ * burndown blocks. Values below were taken from running those kernels, not
+ * guessed (e.g. no positive estimate gives `variancePercent: null`,
+ * `costWeightedPercent: null` and empty burndown lines; a task completed with
+ * a zero price gives task lines but an empty money line).
+ */
+describe('ProjectReportModal empty and partial states (PR-10)', () => {
+  const TODAY = '2026-03-15';
+
+  const headerOf = (overrides: Partial<ProjectReportHeader> = {}): ProjectReportHeader => ({
+    projectId: 'p1',
+    name: 'Hallway refit',
+    clientName: 'Acme',
+    status: 'planning',
+    startDate: '2026-03-01',
+    estimatedEndDate: '2026-04-01',
+    actualEndDate: null,
+    totalActual: 0,
+    totalEstimated: 0,
+    varianceAbsolute: 0,
+    variancePercent: null,
+    budgetHealth: 'ok',
+    realizedToDate: 0,
+    committedTotal: 0,
+    ...overrides,
+  });
+
+  const noBurndown: BurndownSeries = {
+    planned: [],
+    actualRemaining: [],
+    remainingTaskCount: [],
+    remainingTaskValue: [],
+    todayMarker: TODAY,
+  };
+
+  const progressOf = (overrides: Partial<ProjectProgress> = {}): ProjectProgress => ({
+    milestoneCountPercent: 0,
+    costWeightedPercent: null,
+    milestoneCount: 0,
+    completedMilestoneCount: 0,
+    ...overrides,
+  });
+
+  const milestoneRowOf = (overrides: Partial<MilestoneReportRow> = {}): MilestoneReportRow => ({
+    milestoneId: 'm1',
+    isUnassigned: false,
+    name: 'Foundation',
+    orderIndex: 0,
+    targetDate: '2026-04-01',
+    completedDate: null,
+    status: 'not_started',
+    scheduleVarianceDays: null,
+    isOverdue: false,
+    taskCount: 0,
+    completedTaskCount: 0,
+    actualCost: 0,
+    ...overrides,
+  });
+
+  const unassignedRowOf = (overrides: Partial<MilestoneReportRow> = {}): MilestoneReportRow => ({
+    milestoneId: null,
+    isUnassigned: true,
+    name: 'unassigned',
+    orderIndex: null,
+    targetDate: null,
+    completedDate: null,
+    status: null,
+    scheduleVarianceDays: null,
+    isOverdue: false,
+    taskCount: 0,
+    completedTaskCount: 0,
+    actualCost: 0,
+    ...overrides,
+  });
+
+  const milestoneSlice = (key: string, label: string, amount: number): SpendSlice => ({
+    key,
+    label,
+    amount,
+    isUnassigned: false,
+    itemsOnly: false,
+    category: null,
+  });
+
+  const unassignedSlice = (amount: number): SpendSlice => ({
+    key: 'unassigned',
+    label: 'unassigned',
+    amount,
+    isUnassigned: true,
+    itemsOnly: false,
+    category: null,
+  });
+
+  /**
+   * PR-10's named scenario: one milestone, one task, nothing else. The project
+   * has no budget row, so every header money field is zero (T16 decision 5)
+   * and the burndown carries only the today marker. The task has no price and
+   * is not completed.
+   */
+  const minimalReport: ProjectReport = {
+    header: headerOf(),
+    progress: progressOf({ milestoneCount: 1 }),
+    milestones: [milestoneRowOf({ taskCount: 1 }), unassignedRowOf()],
+    burndown: noBurndown,
+    spendByMilestone: [milestoneSlice('m1', 'Foundation', 0), unassignedSlice(0)],
+    spendByCategory: [],
+  };
+
+  /**
+   * A budget row exists but `total_estimated` is 0 (no budget set). The one
+   * milestone is completed, with a $500 task completed on 2026-03-05.
+   */
+  const noBudgetReport: ProjectReport = {
+    header: headerOf({
+      status: 'active',
+      totalActual: 500,
+      varianceAbsolute: 500,
+      realizedToDate: 500,
+      committedTotal: 500,
+    }),
+    progress: progressOf({
+      milestoneCountPercent: 100,
+      milestoneCount: 1,
+      completedMilestoneCount: 1,
+    }),
+    milestones: [
+      milestoneRowOf({
+        status: 'completed',
+        completedDate: '2026-03-05',
+        scheduleVarianceDays: -27,
+        taskCount: 1,
+        completedTaskCount: 1,
+        actualCost: 500,
+      }),
+      unassignedRowOf(),
+    ],
+    burndown: {
+      ...noBurndown,
+      remainingTaskCount: [
+        { date: '2026-03-01', value: 1 },
+        { date: '2026-03-05', value: 0 },
+        { date: '2026-03-15', value: 0 },
+      ],
+      remainingTaskValue: [
+        { date: '2026-03-01', value: 500 },
+        { date: '2026-03-05', value: 0 },
+        { date: '2026-03-15', value: 0 },
+      ],
+    },
+    spendByMilestone: [milestoneSlice('m1', 'Foundation', 500), unassignedSlice(0)],
+    spendByCategory: [],
+  };
+
+  /**
+   * Budget of $1000, no milestones at all: the only cost is a $250 budget item
+   * dated 2026-03-10, which lands in the always-emitted Unassigned row.
+   */
+  const noMilestonesReport: ProjectReport = {
+    header: headerOf({
+      status: 'active',
+      totalActual: 250,
+      totalEstimated: 1000,
+      varianceAbsolute: -750,
+      variancePercent: -75,
+      realizedToDate: 250,
+      committedTotal: 250,
+    }),
+    progress: progressOf({ costWeightedPercent: 0 }),
+    milestones: [unassignedRowOf({ actualCost: 250 })],
+    burndown: {
+      ...noBurndown,
+      planned: [
+        { date: '2026-03-01', value: 1000 },
+        { date: '2026-04-01', value: 0 },
+      ],
+      actualRemaining: [
+        { date: '2026-03-01', value: 1000 },
+        { date: '2026-03-10', value: 750 },
+        { date: '2026-03-15', value: 750 },
+      ],
+    },
+    spendByMilestone: [unassignedSlice(250)],
+    spendByCategory: [
+      {
+        key: 'materials',
+        label: 'materials',
+        amount: 250,
+        isUnassigned: false,
+        itemsOnly: true,
+        category: 'materials',
+      },
+    ],
+  };
+
+  /**
+   * Budget of $1000 and a milestone with a $400 task that is NOT completed,
+   * plus a second task completed with a zero price on 2026-03-05: the task
+   * lines exist, but no non-zero dated spend, so the money line is empty.
+   */
+  const noDatedSpendReport: ProjectReport = {
+    header: headerOf({
+      status: 'active',
+      totalActual: 400,
+      totalEstimated: 1000,
+      varianceAbsolute: -600,
+      variancePercent: -60,
+      realizedToDate: 0,
+      committedTotal: 400,
+    }),
+    progress: progressOf({ costWeightedPercent: 0, milestoneCount: 1 }),
+    milestones: [
+      milestoneRowOf({ status: 'in_progress', taskCount: 2, completedTaskCount: 1, actualCost: 400 }),
+      unassignedRowOf(),
+    ],
+    burndown: {
+      ...noBurndown,
+      planned: [
+        { date: '2026-03-01', value: 1000 },
+        { date: '2026-04-01', value: 0 },
+      ],
+      remainingTaskCount: [
+        { date: '2026-03-01', value: 2 },
+        { date: '2026-03-05', value: 1 },
+        { date: '2026-03-15', value: 1 },
+      ],
+      remainingTaskValue: [
+        { date: '2026-03-01', value: 400 },
+        { date: '2026-03-05', value: 400 },
+        { date: '2026-03-15', value: 400 },
+      ],
+    },
+    spendByMilestone: [milestoneSlice('m1', 'Foundation', 400), unassignedSlice(0)],
+    spendByCategory: [],
+  };
+
+  /**
+   * Budget of $1000, a $300 budget item dated 2026-03-10 (Unassigned) and an
+   * incomplete $200 task in the milestone: dated spend exists, but no task has
+   * a completion date, so both task lines are empty.
+   */
+  const noCompletedTasksReport: ProjectReport = {
+    header: headerOf({
+      status: 'active',
+      totalActual: 500,
+      totalEstimated: 1000,
+      varianceAbsolute: -500,
+      variancePercent: -50,
+      realizedToDate: 300,
+      committedTotal: 500,
+    }),
+    progress: progressOf({ costWeightedPercent: 0, milestoneCount: 1 }),
+    milestones: [
+      milestoneRowOf({ status: 'in_progress', taskCount: 1, actualCost: 200 }),
+      unassignedRowOf({ actualCost: 300 }),
+    ],
+    burndown: {
+      ...noBurndown,
+      planned: [
+        { date: '2026-03-01', value: 1000 },
+        { date: '2026-04-01', value: 0 },
+      ],
+      actualRemaining: [
+        { date: '2026-03-01', value: 1000 },
+        { date: '2026-03-10', value: 700 },
+        { date: '2026-03-15', value: 700 },
+      ],
+    },
+    spendByMilestone: [milestoneSlice('m1', 'Foundation', 200), unassignedSlice(300)],
+    spendByCategory: [
+      {
+        key: 'materials',
+        label: 'materials',
+        amount: 300,
+        isUnassigned: false,
+        itemsOnly: true,
+        category: 'materials',
+      },
+    ],
+  };
+
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    get.mockReset();
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  const openReport = async (report: ProjectReport) => {
+    get.mockResolvedValue(report);
+    renderModal();
+    await screen.findByTestId('project-report-content');
+    return {
+      header: screen.getByTestId('project-report-header'),
+      progress: screen.getByTestId('project-report-progress'),
+      milestones: screen.getByTestId('project-report-milestones'),
+      budgetBurndown: screen.getByTestId('project-report-budget-burndown'),
+      timeBurndown: screen.getByTestId('project-report-time-burndown'),
+      spendByMilestone: screen.getByTestId('project-report-spend-by-milestone'),
+      spendByCategory: screen.getByTestId('project-report-spend-by-category'),
+    };
+  };
+
+  /** Nothing in the report may leak a non-value into the DOM, and React must not complain. */
+  const expectCleanRender = () => {
+    expect(document.body.textContent).not.toMatch(/NaN|Infinity|undefined/);
+    expect(errorSpy).not.toHaveBeenCalled();
+  };
+
+  /** A chart panel is either drawn with real data or replaced by its empty state, never a bare frame. */
+  const expectNoBareAxisFrame = (slots: HTMLElement[]) => {
+    for (const slot of slots) {
+      const axes = slot.querySelectorAll('.recharts-cartesian-axis');
+      if (axes.length > 0) {
+        expect(slot.querySelectorAll('.recharts-line').length).toBeGreaterThan(0);
+      }
+      if (slot.querySelector('.recharts-pie') !== null) {
+        expect(slot.querySelectorAll('.recharts-pie-sector').length).toBeGreaterThan(0);
+      }
+    }
+  };
+
+  const expectEmptyChart = (slot: HTMLElement, emptyTestIdOrText: string) => {
+    expect(slot.querySelector('.recharts-wrapper')).toBeNull();
+    expect(slot.querySelectorAll('.recharts-line, .recharts-pie-sector')).toHaveLength(0);
+    const byTestId = within(slot).queryByTestId(emptyTestIdOrText);
+    if (byTestId !== null) {
+      expect(byTestId).toHaveAttribute('role', 'status');
+    } else {
+      expect(within(slot).getByRole('status')).toHaveTextContent(emptyTestIdOrText);
+    }
+  };
+
+  it('renders a coherent report for a minimal project with one milestone and one task', async () => {
+    const slots = await openReport(minimalReport);
+
+    // Every block is present and carries content.
+    for (const testId of BLOCK_TEST_IDS) {
+      expect(screen.getByTestId(testId)).not.toBeEmptyDOMElement();
+    }
+
+    // Header: no estimate, so a dash instead of a percentage, and a zero total.
+    expect(within(slots.header).getByText('Hallway refit')).toBeInTheDocument();
+    expect(within(slots.header).getByTestId('project-report-estimated-budget')).toHaveTextContent(
+      '$0.00'
+    );
+    expect(within(slots.header).getByTestId('project-report-variance-percent')).toHaveTextContent(
+      '—'
+    );
+
+    // Progress: both figures present; cost-weighted is a dash with its reason.
+    expect(
+      within(slots.progress).getByTestId('project-report-progress-milestone-value')
+    ).toHaveTextContent('0%');
+    expect(
+      within(slots.progress).getByTestId('project-report-progress-cost-weighted-value')
+    ).toHaveTextContent('—');
+    expect(
+      within(slots.progress).getByText(en.reports.project.progress.costWeighted.unavailable)
+    ).toBeInTheDocument();
+    expect(within(slots.progress).getByText('0 of 1 milestones completed')).toBeInTheDocument();
+
+    // Milestones: the real row, the Unassigned row, no "no milestones" message.
+    expect(within(slots.milestones).getByText('Foundation')).toBeInTheDocument();
+    expect(
+      within(slots.milestones).getByTestId('project-report-milestone-row-unassigned')
+    ).toBeInTheDocument();
+    expect(within(slots.milestones).queryByTestId('project-report-milestones-empty')).toBeNull();
+
+    // Charts: nothing to draw, so each shows its empty state and no axis frame.
+    expectEmptyChart(slots.budgetBurndown, 'project-report-budget-burndown-empty');
+    expectEmptyChart(slots.timeBurndown, 'project-report-time-burndown-empty');
+    expect(
+      within(slots.timeBurndown).getByRole('button', { name: 'Task count' })
+    ).toBeInTheDocument();
+    expectEmptyChart(slots.spendByMilestone, en.reports.charts.donut.empty);
+    expectEmptyChart(slots.spendByCategory, en.reports.charts.donut.empty);
+    expect(
+      within(slots.spendByMilestone).getByText(en.reports.project.spendByMilestone.caption)
+    ).toBeInTheDocument();
+    expect(
+      within(slots.spendByCategory).getByText(en.reports.project.spendByCategory.caption)
+    ).toBeInTheDocument();
+    expectNoBareAxisFrame(Object.values(slots));
+
+    // No realized/committed pair or note when there is no committed cost.
+    expect(within(slots.budgetBurndown).queryByTestId('project-report-budget-burndown-note')).toBeNull();
+
+    expectCleanRender();
+  });
+
+  it('renders the milestone table when the project has no budget', async () => {
+    const slots = await openReport(noBudgetReport);
+
+    const row = within(slots.milestones).getByTestId('project-report-milestone-row-m1');
+    expect(within(row).getByText('Foundation')).toBeInTheDocument();
+    expect(within(row).getByText('Completed')).toBeInTheDocument();
+    expect(within(row).getByText('$500.00')).toBeInTheDocument();
+    expect(
+      within(slots.milestones).getByTestId('project-report-milestone-row-unassigned')
+    ).toBeInTheDocument();
+
+    // Neighbours degrade on their own: dashes where the estimate is needed...
+    expect(within(slots.header).getByTestId('project-report-variance-percent')).toHaveTextContent(
+      '—'
+    );
+    expect(within(slots.header).getByTestId('project-report-actual-cost')).toHaveTextContent(
+      '$500.00'
+    );
+    expect(
+      within(slots.progress).getByTestId('project-report-progress-cost-weighted-value')
+    ).toHaveTextContent('—');
+    expect(
+      within(slots.progress).getByTestId('project-report-progress-milestone-value')
+    ).toHaveTextContent('100%');
+    // ...the money burndown empty, while the task burndown and donut still draw.
+    expectEmptyChart(slots.budgetBurndown, 'project-report-budget-burndown-empty');
+    expect(slots.timeBurndown.querySelectorAll('.recharts-line')).toHaveLength(1);
+    expect(slots.spendByMilestone.querySelectorAll('.recharts-pie-sector')).toHaveLength(1);
+    expectEmptyChart(slots.spendByCategory, en.reports.charts.donut.empty);
+    expectNoBareAxisFrame(Object.values(slots));
+
+    expectCleanRender();
+  });
+
+  it('renders the header when the project has no milestones', async () => {
+    const slots = await openReport(noMilestonesReport);
+
+    expect(within(slots.header).getByText('Hallway refit')).toBeInTheDocument();
+    expect(within(slots.header).getByText('Acme')).toBeInTheDocument();
+    expect(within(slots.header).getByTestId('project-report-actual-cost')).toHaveTextContent(
+      '$250.00'
+    );
+    expect(within(slots.header).getByTestId('project-report-estimated-budget')).toHaveTextContent(
+      '$1,000.00'
+    );
+    expect(within(slots.header).getByTestId('project-report-variance-percent')).toHaveTextContent(
+      '-75.0%'
+    );
+
+    // Progress still renders both figures, as 0 of 0 / 0% rather than NaN.
+    expect(
+      within(slots.progress).getByTestId('project-report-progress-milestone-value')
+    ).toHaveTextContent('0%');
+    expect(within(slots.progress).getByText('0 of 0 milestones completed')).toBeInTheDocument();
+    expect(
+      within(slots.progress).getByTestId('project-report-progress-cost-weighted-value')
+    ).toHaveTextContent('0%');
+
+    // The table shows its empty message and still the Unassigned row with its cost.
+    expect(
+      within(slots.milestones).getByTestId('project-report-milestones-empty')
+    ).toHaveTextContent(en.reports.project.milestones.empty);
+    const unassigned = within(slots.milestones).getByTestId('project-report-milestone-row-unassigned');
+    expect(within(unassigned).getByText('$250.00')).toBeInTheDocument();
+
+    // The charts that do not depend on milestones are unaffected.
+    expect(slots.budgetBurndown.querySelectorAll('.recharts-line')).toHaveLength(2);
+    expectEmptyChart(slots.timeBurndown, 'project-report-time-burndown-empty');
+    expect(slots.spendByMilestone.querySelectorAll('.recharts-pie-sector')).toHaveLength(1);
+    expect(slots.spendByCategory.querySelectorAll('.recharts-pie-sector')).toHaveLength(1);
+    expectNoBareAxisFrame(Object.values(slots));
+
+    expectCleanRender();
+  });
+
+  it('renders the other blocks when there is no dated spend', async () => {
+    const slots = await openReport(noDatedSpendReport);
+
+    // The money burndown is replaced by its empty state (no planned-only chart)...
+    expectEmptyChart(slots.budgetBurndown, 'project-report-budget-burndown-empty');
+    // ...but the committed cost is still surfaced, with realized at zero.
+    expect(
+      within(slots.budgetBurndown).getByTestId('project-report-budget-burndown-realized-value')
+    ).toHaveTextContent('$0.00');
+    expect(
+      within(slots.budgetBurndown).getByTestId('project-report-budget-burndown-committed-value')
+    ).toHaveTextContent('$400.00');
+
+    // Every neighbour still renders with real data.
+    expect(within(slots.header).getByText('Hallway refit')).toBeInTheDocument();
+    expect(within(slots.milestones).getByText('Foundation')).toBeInTheDocument();
+    expect(slots.timeBurndown.querySelectorAll('.recharts-line')).toHaveLength(1);
+    expect(slots.spendByMilestone.querySelectorAll('.recharts-pie-sector')).toHaveLength(1);
+    expectEmptyChart(slots.spendByCategory, en.reports.charts.donut.empty);
+    expectNoBareAxisFrame(Object.values(slots));
+
+    expectCleanRender();
+  });
+
+  it('renders the other blocks when no task has been completed', async () => {
+    const user = userEvent.setup();
+    const slots = await openReport(noCompletedTasksReport);
+
+    // The task burndown is empty in both units; the toggle stays usable.
+    expectEmptyChart(slots.timeBurndown, 'project-report-time-burndown-empty');
+    await user.click(within(slots.timeBurndown).getByRole('button', { name: 'Task value' }));
+    expectEmptyChart(slots.timeBurndown, 'project-report-time-burndown-empty');
+    expect(within(slots.timeBurndown).getByRole('button', { name: 'Task value' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    // The money burndown, with the realized/committed gap, is unaffected.
+    expect(slots.budgetBurndown.querySelectorAll('.recharts-line')).toHaveLength(2);
+    expect(
+      within(slots.budgetBurndown).getByTestId('project-report-budget-burndown-realized-value')
+    ).toHaveTextContent('$300.00');
+    expect(
+      within(slots.budgetBurndown).getByTestId('project-report-budget-burndown-committed-value')
+    ).toHaveTextContent('$500.00');
+
+    expect(within(slots.header).getByText('Hallway refit')).toBeInTheDocument();
+    expect(within(slots.milestones).getByText('Foundation')).toBeInTheDocument();
+    expect(slots.spendByMilestone.querySelectorAll('.recharts-pie-sector')).toHaveLength(2);
+    expect(slots.spendByCategory.querySelectorAll('.recharts-pie-sector')).toHaveLength(1);
+    expectNoBareAxisFrame(Object.values(slots));
+
+    expectCleanRender();
+    expect(get).toHaveBeenCalledTimes(1);
   });
 });
