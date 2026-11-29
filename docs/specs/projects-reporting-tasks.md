@@ -928,7 +928,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** One additive route and one additive nav item, both flag-gated. No existing route or nav entry is modified or reordered. With the flag off, `AppShell` renders exactly three nav items as today, so its existing tests pass unchanged.
   - **Out of scope:** All panels (T40–T46).
 
-- [ ] **T40. Filter controls**
+- [x] **T40. Filter controls**
+  - **Implementation note:** `PortfolioFilterBar` is a controlled component (props `filters`, `isDefault`, `onStatusesChange(statuses)`, `onDateRangeChange(range) => boolean`); `PortfolioReport` wires it to `usePortfolioFilters` inside the existing `portfolio-report-filters` slot, which stays outside the loading gate. The status multi-select is a checkbox group built from the existing `Checkbox` primitive (no new primitive; `Select` is single-value and was not needed), labelled with `projectStatus.*`; the unchecked Archived box carries an "Excluded by default" hint. The range is two `Input type="date"` fields always filled with the resolved dates, plus a caption (`Trailing 12 months: <from> – <to>.` while default, `Showing …` otherwise) formatted with `utils/date`. An invalid or reversed range (`setDateRange` returns `false`) keeps the typed value, shows an inline `role="alert"` message and leaves the URL and request untouched until the range is valid again. Unchecking the last status passes `[]` through, which the hook turns into the default set (the backend cannot express "no statuses"). No reset control (T46 owns the no-match reset). Strings live under `reports.portfolio.filters.*`.
   - **Spec reference:** §5 RR-2, RR-3
   - **Depends on:** T39
   - **Files touched:**

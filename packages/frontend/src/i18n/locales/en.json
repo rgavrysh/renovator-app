@@ -659,6 +659,17 @@
         "bubble": "Project size and cost",
         "cohorts": "Cohort analysis",
         "outliers": "Outliers"
+      },
+      "filters": {
+        "statusLegend": "Status",
+        "rangeLegend": "Date range",
+        "from": "From",
+        "to": "To",
+        "archivedExcluded": "Excluded by default",
+        "rangeDefault": "Trailing 12 months: {{from}} – {{to}}.",
+        "rangeApplied": "Showing {{from}} – {{to}}.",
+        "overlapHint": "Projects active at any point in this range are included.",
+        "invalidRange": "Enter a valid range. The end date can't be before the start date."
       }
     },
     "project": {

@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import React from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
 import * as apiModule from '../utils/api';
 import type { PortfolioReport as PortfolioReportPayload } from '../types/reports';
@@ -128,6 +136,122 @@ describe('PortfolioReport', () => {
       '/api/reports/portfolio?status=active,completed&from=2026-01-01&to=2026-06-30',
     ]);
     expect(portfolioRequests()[0]).not.toMatch(/owner/i);
+  });
+});
+
+/** Exposes the router's current search string so tests can assert URL writes. */
+const LocationProbe: React.FC = () => {
+  const location = useLocation();
+  return <output data-testid="location-search">{location.search}</output>;
+};
+
+// A data router's navigate builds a fetch Request, which jsdom's AbortSignal
+// cannot satisfy; a plain MemoryRouter exercises the same URL writes.
+const renderWithLocation = (entry: string) =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route
+          path="/reports"
+          element={
+            <>
+              <PortfolioReport />
+              <LocationProbe />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+const searchParams = () =>
+  new URLSearchParams(screen.getByTestId('location-search').textContent ?? '');
+
+describe('PortfolioReport filter controls', () => {
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(fakeReport);
+    reportsConfig.enabled = true;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows a trailing 12 month range on first load', async () => {
+    // Only Date is faked so promises and the debounce timer keep working.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+    renderWithLocation('/reports');
+
+    const filters = within(screen.getByTestId('portfolio-report-filters'));
+    expect((filters.getByLabelText('From') as HTMLInputElement).value).toBe('2025-06-15');
+    expect((filters.getByLabelText('To') as HTMLInputElement).value).toBe('2026-06-15');
+    await screen.findByTestId('portfolio-report-content');
+  });
+
+  it('excludes archived by default and shows that it is excluded', async () => {
+    renderWithLocation('/reports');
+    await screen.findByTestId('portfolio-report-content');
+
+    const filters = within(screen.getByTestId('portfolio-report-filters'));
+    expect(filters.getByRole('checkbox', { name: 'Archived' })).not.toBeChecked();
+    expect(filters.getByText('Excluded by default')).toBeInTheDocument();
+  });
+
+  it('reflects selected statuses in the URL', async () => {
+    renderWithLocation('/reports');
+    const filters = within(screen.getByTestId('portfolio-report-filters'));
+
+    await userEvent.click(filters.getByRole('checkbox', { name: 'Archived' }));
+    expect(searchParams().get('status')).toBe('planning,active,on_hold,completed,archived');
+
+    await userEvent.click(filters.getByRole('checkbox', { name: 'On Hold' }));
+    expect(searchParams().get('status')).toBe('planning,active,completed,archived');
+    expect(filters.getByRole('checkbox', { name: 'On Hold' })).not.toBeChecked();
+  });
+
+  it('applies the date range on change', async () => {
+    renderWithLocation('/reports?from=2026-01-01&to=2026-06-30');
+    const filters = within(screen.getByTestId('portfolio-report-filters'));
+
+    fireEvent.change(filters.getByLabelText('From'), { target: { value: '2026-02-01' } });
+
+    expect(searchParams().get('from')).toBe('2026-02-01');
+    expect(searchParams().get('to')).toBe('2026-06-30');
+    await waitFor(() => {
+      expect(portfolioRequests()).toContain(
+        '/api/reports/portfolio?status=planning,active,on_hold,completed&from=2026-02-01&to=2026-06-30'
+      );
+    });
+  });
+
+  it('does not change the URL or request a bad range', async () => {
+    renderWithLocation('/reports?from=2026-01-01&to=2026-06-30');
+    await waitFor(() => {
+      expect(screen.getByTestId('portfolio-report-content')).toBeInTheDocument();
+    });
+    const requestsBefore = portfolioRequests().length;
+    const filters = within(screen.getByTestId('portfolio-report-filters'));
+
+    fireEvent.change(filters.getByLabelText('To'), { target: { value: '2025-12-31' } });
+
+    expect(filters.getByRole('alert')).toBeInTheDocument();
+    expect(searchParams().get('to')).toBe('2026-06-30');
+    expect(portfolioRequests()).toHaveLength(requestsBefore);
+  });
+
+  it('keeps the filter bar mounted while a filter change refetches', async () => {
+    renderWithLocation('/reports');
+    await waitFor(() => {
+      expect(screen.getByTestId('portfolio-report-content')).toBeInTheDocument();
+    });
+    const bar = screen.getByTestId('portfolio-filter-bar');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Archived' }));
+
+    expect(screen.getByTestId('portfolio-filter-bar')).toBe(bar);
+    expect(screen.getByRole('checkbox', { name: 'Archived' })).toBeChecked();
   });
 });
 

@@ -4,6 +4,7 @@ import config from '../config';
 import { Container } from '../components/layout/Container';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
+import { PortfolioFilterBar } from '../components/reports/PortfolioFilterBar';
 import { Spinner } from '../components/ui/Spinner';
 import { usePortfolioFilters } from '../hooks/usePortfolioFilters';
 import { usePortfolioReport } from '../hooks/usePortfolioReport';
@@ -35,7 +36,7 @@ const PANEL_SLOTS = [
  */
 export const PortfolioReport: React.FC = () => {
   const { t } = useTranslation();
-  const { filters } = usePortfolioFilters();
+  const { filters, isDefault, setStatuses, setDateRange } = usePortfolioFilters();
   const enabled = config.reports.enabled;
   const { report, loading, error, reload } = usePortfolioReport(filters, enabled);
 
@@ -52,8 +53,15 @@ export const PortfolioReport: React.FC = () => {
       <section
         data-testid="portfolio-report-filters"
         aria-label={t('reports.portfolio.panels.filters')}
-        className="mb-6 rounded-linear border border-dashed border-border p-4"
-      />
+        className="mb-6 rounded-linear border border-border p-4"
+      >
+        <PortfolioFilterBar
+          filters={filters}
+          isDefault={isDefault}
+          onStatusesChange={setStatuses}
+          onDateRangeChange={setDateRange}
+        />
+      </section>
 
       {showSpinner && (
         <div
