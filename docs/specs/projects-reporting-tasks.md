@@ -609,7 +609,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New config key with a `false` default; no consumer until T37 and T39. This is what lets the report UI merge to `main` invisibly.
   - **Out of scope:** Flipping the default (T50).
 
-- [ ] **T23. Install Recharts behind a wrapper boundary and make it testable in jsdom**
+- [x] **T23. Install Recharts behind a wrapper boundary and make it testable in jsdom**
   - **Spec reference:** §6 X-1; decision D1
   - **Depends on:** none
   - **Files touched:**
