@@ -700,7 +700,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
 
 **⚠️ Applies to T28 through T36:** these render inside a modal that no user can open until **T37** wires the Quick Stats affordance. Each is individually verifiable by component test and safe to merge, but none is manually verifiable in the running app until T37 lands. Do not treat "I couldn't click it" as a defect before T37.
 
-- [ ] **T28. `ProjectReportModal` shell**
+- [x] **T28. `ProjectReportModal` shell**
+  - **Implementation note:** props are `{ projectId: string | null; isOpen; onClose }`; `isOpen` is passed to `useProjectReport` as `enabled`. Content slots are `<section>` placeholders with stable test ids `project-report-{header,progress,milestones,budget-burndown,time-burndown,spend-by-milestone,spend-by-category}` inside `project-report-content`; T29–T36 fill one slot each. Error alert (`project-report-error`) shows a translated message plus a retry button wired to `reload`, and does not echo the raw server message so it stays localized; not-found renders a separate warning alert (`project-report-not-found`). Extra tests: close button, not-found, loading, retry, lazy fetch on open, null id, inside-click not closing, en/uk `reports.project` key parity.
   - **Spec reference:** §4 PR-1; §2 DM-6
   - **Depends on:** T7, T21, T27
   - **⚠️ Land with no caller until T37.** The component is exported but referenced only by its own test.

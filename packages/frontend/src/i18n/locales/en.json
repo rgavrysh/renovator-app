@@ -641,6 +641,28 @@
           "notAvailable": "Not available"
         }
       }
+    },
+    "project": {
+      "title": "Project report",
+      "loading": "Loading project report…",
+      "error": {
+        "title": "Couldn't load the project report",
+        "message": "Something went wrong while loading the report. Please try again.",
+        "retry": "Try again"
+      },
+      "notFound": {
+        "title": "Project not found",
+        "message": "This project report is not available. The project may have been removed."
+      },
+      "blocks": {
+        "header": "Project summary",
+        "progress": "Progress",
+        "milestones": "Milestones",
+        "budgetBurndown": "Budget burndown",
+        "timeBurndown": "Task burndown",
+        "spendByMilestone": "Spend by milestone",
+        "spendByCategory": "Spend by budget category"
+      }
     }
   }
 }

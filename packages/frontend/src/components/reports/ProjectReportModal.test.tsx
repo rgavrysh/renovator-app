@@ -1,0 +1,210 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import * as apiModule from '../../utils/api';
+import type { ProjectReport } from '../../types/reports';
+import en from '../../i18n/locales/en.json';
+import uk from '../../i18n/locales/uk.json';
+import { ProjectReportModal } from './ProjectReportModal';
+
+// Keep the real ApiError (the hook uses `instanceof`); only the client is mocked.
+vi.mock('../../utils/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/api')>();
+  return {
+    ...actual,
+    apiClient: {
+      get: vi.fn(),
+    },
+  };
+});
+
+const get = vi.mocked(apiModule.apiClient.get);
+
+/** The shell never inspects the payload, so an opaque marker object is enough. */
+const fakeReport = { header: { name: 'Kitchen' } } as unknown as ProjectReport;
+
+const BLOCK_TEST_IDS = [
+  'project-report-header',
+  'project-report-progress',
+  'project-report-milestones',
+  'project-report-budget-burndown',
+  'project-report-time-burndown',
+  'project-report-spend-by-milestone',
+  'project-report-spend-by-category',
+];
+
+const renderModal = (props: Partial<React.ComponentProps<typeof ProjectReportModal>> = {}) => {
+  const onClose = vi.fn();
+  const utils = render(
+    <ProjectReportModal projectId="p1" isOpen onClose={onClose} {...props} />
+  );
+  return { onClose, ...utils };
+};
+
+const getBackdrop = (): HTMLElement => {
+  const backdrop = document.querySelector<HTMLElement>('.fixed.inset-0.bg-black');
+  if (!backdrop) {
+    throw new Error('Modal backdrop not found');
+  }
+  return backdrop;
+};
+
+describe('ProjectReportModal', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('renders nothing when closed', () => {
+    const { container } = renderModal({ isOpen: false });
+
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText('Project report')).not.toBeInTheDocument();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('fetches and renders when opened', async () => {
+    get.mockResolvedValue(fakeReport);
+
+    renderModal();
+
+    expect(screen.getByText('Project report')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId('project-report-content')).toBeInTheDocument()
+    );
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith('/api/reports/projects/p1');
+    expect(screen.queryByTestId('project-report-loading')).not.toBeInTheDocument();
+    for (const testId of BLOCK_TEST_IDS) {
+      expect(screen.getByTestId(testId)).toBeInTheDocument();
+    }
+  });
+
+  it('does not fetch while closed and fetches once opened', async () => {
+    get.mockResolvedValue(fakeReport);
+
+    const { rerender, onClose } = renderModal({ isOpen: false });
+    expect(get).not.toHaveBeenCalled();
+
+    rerender(<ProjectReportModal projectId="p1" isOpen onClose={onClose} />);
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows a loading spinner until the report arrives', async () => {
+    let resolve!: (report: ProjectReport) => void;
+    get.mockReturnValue(
+      new Promise<ProjectReport>((res) => {
+        resolve = res;
+      })
+    );
+
+    renderModal();
+
+    const loading = screen.getByTestId('project-report-loading');
+    expect(loading).toHaveAttribute('role', 'status');
+    expect(within(loading).getByText('Loading project report…')).toBeInTheDocument();
+    expect(screen.queryByTestId('project-report-content')).not.toBeInTheDocument();
+
+    resolve(fakeReport);
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('project-report-loading')).not.toBeInTheDocument()
+    );
+    expect(screen.getByTestId('project-report-content')).toBeInTheDocument();
+  });
+
+  it('closes on Escape', async () => {
+    get.mockResolvedValue(fakeReport);
+    const { onClose } = renderModal();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on backdrop click', async () => {
+    get.mockResolvedValue(fakeReport);
+    const { onClose } = renderModal();
+
+    await userEvent.click(getBackdrop());
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on the close button', async () => {
+    get.mockResolvedValue(fakeReport);
+    const { onClose } = renderModal();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not close when clicking inside the report', async () => {
+    get.mockResolvedValue(fakeReport);
+    const { onClose } = renderModal();
+
+    await userEvent.click(await screen.findByTestId('project-report-header'));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('renders an error alert when the fetch fails', async () => {
+    get.mockRejectedValue(new apiModule.ApiError('Failed to generate project report', 500));
+
+    renderModal();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toBe(screen.getByTestId('project-report-error'));
+    expect(within(alert).getByText("Couldn't load the project report")).toBeInTheDocument();
+    expect(screen.queryByTestId('project-report-content')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('project-report-not-found')).not.toBeInTheDocument();
+  });
+
+  it('retries the fetch from the error alert', async () => {
+    get.mockRejectedValueOnce(new Error('network down')).mockResolvedValueOnce(fakeReport);
+
+    renderModal();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('project-report-content')).toBeInTheDocument()
+    );
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('project-report-error')).not.toBeInTheDocument();
+  });
+
+  it('renders a not-found state, not an error, on a 404', async () => {
+    get.mockRejectedValue(new apiModule.ApiError('Project not found', 404));
+
+    renderModal();
+
+    const notFound = await screen.findByTestId('project-report-not-found');
+    expect(within(notFound).getByText('Project not found')).toBeInTheDocument();
+    expect(screen.queryByTestId('project-report-error')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('project-report-content')).not.toBeInTheDocument();
+  });
+
+  it('does not fetch without a project id', () => {
+    renderModal({ projectId: null });
+
+    expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe('reports.project i18n scaffold', () => {
+  const flatten = (value: unknown, prefix = ''): string[] => {
+    if (typeof value !== 'object' || value === null) {
+      return [prefix];
+    }
+    return Object.entries(value).flatMap(([key, child]) =>
+      flatten(child, prefix ? `${prefix}.${key}` : key)
+    );
+  };
+
+  it('has identical keys in en.json and uk.json', () => {
+    expect(flatten(uk.reports.project).sort()).toEqual(flatten(en.reports.project).sort());
+  });
+});
