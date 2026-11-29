@@ -38,6 +38,7 @@ const fakeReport = {
   },
   milestones: [],
   spendByMilestone: [],
+  spendByCategory: [],
 } as unknown as ProjectReport;
 
 const BLOCK_TEST_IDS = [
@@ -237,6 +238,7 @@ describe('ProjectReportModal header block', () => {
       milestones: fakeReport.milestones,
       burndown: fakeReport.burndown,
       spendByMilestone: fakeReport.spendByMilestone,
+      spendByCategory: fakeReport.spendByCategory,
       header: {
         projectId: 'p1',
         name: 'Bathroom refit',
@@ -541,5 +543,71 @@ describe('ProjectReportModal spend by milestone panel', () => {
     expect(within(slot).getByRole('status')).toHaveTextContent(en.reports.charts.donut.empty);
     expect(slot.querySelectorAll('.recharts-pie-sector')).toHaveLength(0);
     expect(within(slot).getByText(en.reports.project.spendByMilestone.caption)).toBeInTheDocument();
+  });
+});
+
+describe('ProjectReportModal spend by category panel', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  const categorySlice = (
+    key: string,
+    label: string,
+    amount: number,
+    category: string
+  ) => ({ key, label, amount, isUnassigned: false, itemsOnly: true, category });
+
+  const reportWithCategories = {
+    ...fakeReport,
+    spendByCategory: [
+      categorySlice('materials', 'materials', 300, 'materials'),
+      categorySlice('other:Skip hire', 'Skip hire', 100, 'other'),
+    ],
+  } as unknown as ProjectReport;
+
+  it('mounts the spend by category panel inside its slot, below the milestone slot', async () => {
+    get.mockResolvedValue(reportWithCategories);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-spend-by-category');
+    expect(
+      within(slot).getByTestId('project-report-spend-by-category-panel')
+    ).toBeInTheDocument();
+    expect(slot.querySelectorAll('.recharts-pie-sector')).toHaveLength(2);
+    const items = within(slot).getAllByTestId('donut-legend-item');
+    expect(items[0]).toHaveTextContent(en.budgetCategory.materials);
+    expect(items[1]).toHaveTextContent('Skip hire');
+
+    const milestoneSlot = screen.getByTestId('project-report-spend-by-milestone');
+    expect(
+      milestoneSlot.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      within(milestoneSlot).queryByTestId('project-report-spend-by-category-panel')
+    ).not.toBeInTheDocument();
+  });
+
+  it('states in the slot that the chart covers budget items only', async () => {
+    get.mockResolvedValue(reportWithCategories);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-spend-by-category');
+    expect(within(slot).getByText(en.reports.project.spendByCategory.caption)).toBeInTheDocument();
+    expect(en.reports.project.spendByCategory.caption).toMatch(/budget items only/i);
+    expect(en.reports.project.spendByCategory.caption).toMatch(/not task cost/i);
+  });
+
+  it('shows the empty state in the slot when there are no budget items', async () => {
+    get.mockResolvedValue(fakeReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-spend-by-category');
+    expect(within(slot).getByRole('status')).toHaveTextContent(en.reports.charts.donut.empty);
+    expect(slot.querySelectorAll('.recharts-pie-sector')).toHaveLength(0);
+    expect(within(slot).getByText(en.reports.project.spendByCategory.caption)).toBeInTheDocument();
   });
 });
