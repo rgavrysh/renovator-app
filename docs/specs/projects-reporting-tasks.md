@@ -595,7 +595,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New types-only file in a **new `src/types/` directory**. This is a small deviation from `.kiro/steering/structure.md`, which does not list `types/` — flag it in review. Zero runtime footprint; no existing local interface is touched or consolidated.
   - **Out of scope:** Migrating existing duplicated interfaces into `src/types/`; introducing a shared package.
 
-- [ ] **T22. Add a frontend reports feature flag**
+- [x] **T22. Add a frontend reports feature flag**
   - **Spec reference:** §6 X-4 (safe additive wiring)
   - **Depends on:** none
   - **Files touched:**

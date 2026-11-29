@@ -11,6 +11,13 @@ interface Config {
     dsn: string;
     environment: string;
   };
+  /**
+   * Plain config flag (not Unleash) gating the reporting UI.
+   * Disabled unless VITE_REPORTS_ENABLED is exactly the string "true".
+   */
+  reports: {
+    enabled: boolean;
+  };
 }
 
 const config: Config = {
@@ -25,6 +32,9 @@ const config: Config = {
   sentry: {
     dsn: import.meta.env.VITE_SENTRY_DSN || '',
     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || 'development',
+  },
+  reports: {
+    enabled: import.meta.env.VITE_REPORTS_ENABLED === 'true',
   },
 };
 
