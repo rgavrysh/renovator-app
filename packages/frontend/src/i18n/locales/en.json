@@ -670,6 +670,12 @@
         "rangeApplied": "Showing {{from}} – {{to}}.",
         "overlapHint": "Projects active at any point in this range are included.",
         "invalidRange": "Enter a valid range. The end date can't be before the start date."
+      },
+      "statusSummary": {
+        "hint": "Select a count to show only that status. Value is the total actual cost of the projects in each status.",
+        "totalValue": "Total value",
+        "narrowTo": "Show only {{status}} projects ({{count}})",
+        "empty": "No statuses to show for the current filters."
       }
     },
     "project": {

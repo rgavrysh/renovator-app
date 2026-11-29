@@ -947,7 +947,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New component on the flag-gated page.
   - **Out of scope:** Panel rendering (T41–T46).
 
-- [ ] **T41. Status summary panel**
+- [x] **T41. Status summary panel**
+  - **Implementation note:** `PortfolioStatusSummary` is presentational with props `statusSummary: StatusSummaryRow[]` (the payload block) and `onSelectStatus(status)`; the page wires the latter to `usePortfolioFilters().narrowToStatus` and fills only the `portfolio-report-status-summary` slot (the other slots stay placeholders). It renders exactly the payload's rows: the backend (T18) returns one row per status in the applied filter, in enum order, zeros included, and `archived` only when selected, so a zero row is a real row with count `0` / `$0.00`, and an excluded archived status has no row (none is invented client-side). "Total portfolio value" is the payload's `totalValue` (sum of `totalActual`, §3, Unassigned included per D5), shown via `formatCurrency`; the panel caption says it is total actual cost. Each count is a real `<button>` (accessible name `Show only <status> projects (<count>)`); the status badge uses `getProjectStatusVariant`. After narrowing, the refetched payload carries only the one selected status, so the other rows disappear until the filter is widened in the filter bar. The existing page-test `fakeReport` fixture gained `statusSummary: []` (fixture addition, no assertion changed). Strings live under `reports.portfolio.statusSummary.*`.
   - **Spec reference:** §5 RR-4
   - **Depends on:** T39, T40
   - **Files touched:**

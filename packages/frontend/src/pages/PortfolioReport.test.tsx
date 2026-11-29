@@ -49,8 +49,11 @@ const PANEL_TEST_IDS = [
   'portfolio-report-outliers',
 ];
 
-/** The page never inspects the payload at this stage, so an opaque marker is enough. */
-const fakeReport = { marker: 'portfolio' } as unknown as PortfolioReportPayload;
+/**
+ * The shell tests only need the panels' inputs to exist: the page renders the
+ * (empty) status summary from `statusSummary` (T41); the marker is otherwise opaque.
+ */
+const fakeReport = { marker: 'portfolio', statusSummary: [] } as unknown as PortfolioReportPayload;
 
 const renderAt = (entry: string) => {
   const routes: RouteObject[] = [{ path: '/reports', element: <PortfolioReport /> }];
@@ -252,6 +255,52 @@ describe('PortfolioReport filter controls', () => {
 
     expect(screen.getByTestId('portfolio-filter-bar')).toBe(bar);
     expect(screen.getByRole('checkbox', { name: 'Archived' })).toBeChecked();
+  });
+});
+
+describe('PortfolioReport status summary', () => {
+  const summaryReport = {
+    marker: 'portfolio',
+    statusSummary: [
+      { status: 'planning', projectCount: 0, totalValue: 0 },
+      { status: 'active', projectCount: 3, totalValue: 1500 },
+      { status: 'on_hold', projectCount: 1, totalValue: 200 },
+      { status: 'completed', projectCount: 2, totalValue: 900 },
+    ],
+  } as unknown as PortfolioReportPayload;
+
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(summaryReport);
+    reportsConfig.enabled = true;
+  });
+
+  it('renders the payload status rows inside the status summary slot', async () => {
+    renderWithLocation('/reports');
+    const slot = within(await screen.findByTestId('portfolio-report-status-summary'));
+
+    expect(slot.getByTestId('portfolio-status-row-active')).toHaveTextContent('3');
+    expect(slot.getByTestId('portfolio-status-value-active')).toHaveTextContent('$1,500.00');
+    expect(slot.queryByTestId('portfolio-status-row-archived')).not.toBeInTheDocument();
+  });
+
+  it('narrows the status filter to the clicked status and updates the URL, keeping the range', async () => {
+    renderWithLocation('/reports?from=2026-01-01&to=2026-06-30');
+    const slot = within(await screen.findByTestId('portfolio-report-status-summary'));
+
+    await userEvent.click(slot.getByRole('button', { name: /Show only Completed projects/ }));
+
+    expect(searchParams().get('status')).toBe('completed');
+    expect(searchParams().get('from')).toBe('2026-01-01');
+    expect(searchParams().get('to')).toBe('2026-06-30');
+    // The filter bar follows the same single filter state (RR-3).
+    expect(screen.getByRole('checkbox', { name: 'Completed' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Active' })).not.toBeChecked();
+    await waitFor(() => {
+      expect(portfolioRequests()).toContain(
+        '/api/reports/portfolio?status=completed&from=2026-01-01&to=2026-06-30'
+      );
+    });
   });
 });
 

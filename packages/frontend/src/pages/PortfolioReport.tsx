@@ -5,6 +5,7 @@ import { Container } from '../components/layout/Container';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { PortfolioFilterBar } from '../components/reports/PortfolioFilterBar';
+import { PortfolioStatusSummary } from '../components/reports/PortfolioStatusSummary';
 import { Spinner } from '../components/ui/Spinner';
 import { usePortfolioFilters } from '../hooks/usePortfolioFilters';
 import { usePortfolioReport } from '../hooks/usePortfolioReport';
@@ -36,7 +37,7 @@ const PANEL_SLOTS = [
  */
 export const PortfolioReport: React.FC = () => {
   const { t } = useTranslation();
-  const { filters, isDefault, setStatuses, setDateRange } = usePortfolioFilters();
+  const { filters, isDefault, setStatuses, narrowToStatus, setDateRange } = usePortfolioFilters();
   const enabled = config.reports.enabled;
   const { report, loading, error, reload } = usePortfolioReport(filters, enabled);
 
@@ -89,14 +90,25 @@ export const PortfolioReport: React.FC = () => {
 
       {!showSpinner && error === null && (
         <div className="space-y-6" data-testid="portfolio-report-content">
-          {PANEL_SLOTS.map(({ testId, titleKey }) => (
-            <section
-              key={testId}
-              data-testid={testId}
-              aria-label={t(titleKey)}
-              className="rounded-linear border border-dashed border-border p-4"
-            />
-          ))}
+          {PANEL_SLOTS.map(({ testId, titleKey }) => {
+            // T41 fills the status summary slot; the others stay placeholders.
+            const filled = testId === 'portfolio-report-status-summary' && report !== null;
+            return (
+              <section
+                key={testId}
+                data-testid={testId}
+                aria-label={t(titleKey)}
+                className={`rounded-linear border border-border p-4${filled ? '' : ' border-dashed'}`}
+              >
+                {filled && (
+                  <PortfolioStatusSummary
+                    statusSummary={report.statusSummary}
+                    onSelectStatus={narrowToStatus}
+                  />
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
     </Container>
