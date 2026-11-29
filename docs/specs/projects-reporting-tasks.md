@@ -678,7 +678,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Out of scope:** The area-less project list beneath the chart (T43); navigation (T43).
   - **Decision note (user-approved):** `utils/statusColors.ts` only maps statuses to Badge variants, not chart-usable colors. To satisfy "status colors sourced from `statusColors.ts`", the status→chart-color mapping was added **to `utils/statusColors.ts`** (`STATUS_VARIANT_CHART_COLORS` and `getProjectStatusChartColor`, derived from `getProjectStatusVariant`, hex = the matching Tailwind 500 tokens) — a file outside this task's original **Files touched** list, added additively with new tests in `statusColors.test.ts`. `archived` intentionally shares the `completed` gray (both resolve to the `default` variant); the tooltip still shows the status text. `chartLib.ts` also gained a `useActiveTooltipDataPoints` re-export, used to know which bubble is keyboard-focused for Enter/Space activation.
 
-- [ ] **T27. `useProjectReport` data hook**
+- [x] **T27. `useProjectReport` data hook**
   - **Spec reference:** §4 PR-3 – PR-9; §6 X-4
   - **Depends on:** T21, T22
   - **Files touched:**
@@ -692,6 +692,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
     - Tests with `vi.mock('../utils/api')`, following the mocking pattern in `pages/ProjectDetail.test.tsx`: `it('does not fetch when disabled')`, `it('fetches once when enabled')`, `it('exposes an error state on failure')`, `it('refetches on reload')`.
   - **Non-breaking note:** New hook with no callers. Note there is no data-fetching library (no React Query) — this follows the repo's plain `useState` + `useEffect` convention.
   - **Out of scope:** Modal wiring (T28, T37).
+  - **Decision note (user-approved):** `apiClient` threw a plain `Error` with no status, so a 404 could not be detected reliably (message matching would be fragile and would miss the flag-off Express 404). `utils/api.ts` therefore gained an additive `ApiError extends Error` with a `status` field, thrown from the `!response.ok` branch with the **same message as before** — a file outside this task's original **Files touched** list, covered by new cases in a new `utils/api.test.ts`. The hook returns `{ report, loading, error, notFound, reload }`: not-found is a separate `notFound: boolean` flag (set on `instanceof ApiError && status === 404`), and `error: string | null` is for real failures only (`null` on not-found).
 
 ---
 
