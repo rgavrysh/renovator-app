@@ -1,7 +1,17 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link, NavLink, Outlet, useLocation, useMatches } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LayoutDashboard, BookOpen, Building2, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react';
+import {
+  LayoutDashboard,
+  BookOpen,
+  Building2,
+  ChartColumn,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
+} from 'lucide-react';
+import config from '../../config';
 import { UserDropdown } from '../UserDropdown';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { AppShellContext } from './AppShellContext';
@@ -61,6 +71,20 @@ const NAV_ITEMS: NavItemDef[] = [
   },
 ];
 
+/** Appended after `NAV_ITEMS` only while the reports feature flag is on. */
+const REPORTS_NAV_ITEM: NavItemDef = {
+  to: '/reports',
+  labelKey: 'nav.reports',
+  icon: <ChartColumn className="w-4 h-4" strokeWidth={1.5} />,
+};
+
+/**
+ * Resolved at render time (not module load) so the flag is read where it is
+ * used. With the flag off this is exactly `NAV_ITEMS`.
+ */
+const getNavItems = (): NavItemDef[] =>
+  config.reports.enabled ? [...NAV_ITEMS, REPORTS_NAV_ITEM] : NAV_ITEMS;
+
 const navLinkClassName = (isActive: boolean) =>
   `flex items-center gap-2 h-7 px-2 rounded-linear text-ui font-medium transition-colors duration-150 ${
     isActive ? 'bg-gray-200/60 text-gray-900' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/40'
@@ -80,7 +104,7 @@ const ShellNav: React.FC<{ onNavigate?: () => void; collapsed?: boolean }> = ({
         </p>
       )}
       <ul className="space-y-0.5">
-        {NAV_ITEMS.map((item) => (
+        {getNavItems().map((item) => (
           <li key={item.to}>
             <NavLink
               to={item.to}

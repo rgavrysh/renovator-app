@@ -47,6 +47,7 @@
     "projects": "Projects",
     "workCatalog": "Work catalog",
     "suppliers": "Suppliers",
+    "reports": "Reports",
     "components": "Components",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -641,6 +642,23 @@
           "noClient": "No client",
           "notAvailable": "Not available"
         }
+      }
+    },
+    "portfolio": {
+      "title": "Portfolio report",
+      "loading": "Loading portfolio report…",
+      "error": {
+        "title": "Couldn't load the portfolio report",
+        "message": "Something went wrong while loading the report. Please try again.",
+        "retry": "Try again"
+      },
+      "panels": {
+        "filters": "Filters",
+        "statusSummary": "Status summary",
+        "kpis": "Key figures",
+        "bubble": "Project size and cost",
+        "cohorts": "Cohort analysis",
+        "outliers": "Outliers"
       }
     },
     "project": {

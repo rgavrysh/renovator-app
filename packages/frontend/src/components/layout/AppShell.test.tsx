@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { AppShell, RouteHandle } from './AppShell';
 import { useAppShell } from './AppShellContext';
 import * as AuthContext from '../../contexts/AuthContext';
+import config from '../../config';
 
 vi.mock('../../hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({
@@ -268,5 +269,48 @@ describe('AppShell', () => {
     fireEvent.click(drawerSuppliersLink);
 
     expect(screen.getAllByRole('link', { name: /Suppliers/i })).toHaveLength(1);
+  });
+});
+
+describe('AppShell reports navigation (flag-gated)', () => {
+  const originalReportsEnabled = config.reports.enabled;
+
+  beforeEach(() => {
+    vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      user: mockUser,
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      refreshToken: vi.fn(),
+    });
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    config.reports.enabled = originalReportsEnabled;
+  });
+
+  it('renders the nav item when reports are enabled', () => {
+    config.reports.enabled = true;
+    render(<RouterProvider router={buildRouter('/dashboard')} />);
+
+    expect(screen.getByRole('link', { name: /Reports/i })).toHaveAttribute('href', '/reports');
+    // The existing items keep their order; Reports is appended after them.
+    const hrefs = within(screen.getByRole('navigation', { name: 'Workspace' }))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs).toEqual(['/dashboard', '/work-items-library', '/suppliers', '/reports']);
+  });
+
+  it('does not register the reports nav item when reports are disabled', () => {
+    config.reports.enabled = false;
+    render(<RouterProvider router={buildRouter('/dashboard')} />);
+
+    expect(screen.queryByRole('link', { name: /Reports/i })).not.toBeInTheDocument();
+    const hrefs = within(screen.getByRole('navigation', { name: 'Workspace' }))
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs).toEqual(['/dashboard', '/work-items-library', '/suppliers']);
   });
 });
