@@ -774,7 +774,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New component inside the unreachable modal; `MilestoneList.tsx` untouched.
   - **Out of scope:** Aligning `MilestoneList`'s own overdue check (O2).
 
-- [ ] **T32. Budget burndown panel**
+- [x] **T32. Budget burndown panel**
+  - **Implementation note:** `BudgetBurndownPanel` takes `{ burndown: BurndownSeries; realizedToDate: number; committedTotal: number }`; the modal passes `report.burndown` and `report.header.realizedToDate` / `committedTotal` (the two DM-3 figures live on the header block). It draws `planned` (grey, dashed) and `actualRemaining` through `LineChartPanel` with `today={burndown.todayMarker}` and `formatValue={formatCurrency}`; nothing is computed client-side. **Empty state:** read from the payload — T13 makes `actualRemaining` empty exactly when there is no positive estimate or no non-zero dated spend, so `actualRemaining.length === 0` shows a translated empty state *instead of the chart* (a planned-only chart is not drawn). **Two-number treatment:** shown iff `committedTotal > realizedToDate` at cent precision (guards float noise); independent of the empty state, so committed cost with no dated spend is still surfaced. Equal figures render neither the pair nor the note. i18n under `reports.project.budgetBurndown.*` (en/uk parity, asserted). The modal test fixtures gained `header.realizedToDate`/`committedTotal` and a `burndown` block (fixture data only, no assertions changed) because the slot now reads them.
   - **Spec reference:** §4 PR-6; §2 DM-3
   - **Depends on:** T24, T28
   - **Files touched:**

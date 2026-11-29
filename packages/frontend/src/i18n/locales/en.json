@@ -717,6 +717,25 @@
         "empty": "This project has no milestones yet.",
         "overdue": "Overdue",
         "scrollHint": "Scroll horizontally to see all columns."
+      },
+      "budgetBurndown": {
+        "title": "Budget burndown",
+        "subtitle": "Remaining budget over time: the plan against realized spend.",
+        "yUnit": "Remaining budget",
+        "series": {
+          "planned": "Planned remaining",
+          "actual": "Actual remaining"
+        },
+        "empty": "There is no dated spend to chart yet. The burndown appears once the project has an estimated budget and spend with a date, such as completed tasks or dated budget items.",
+        "realized": {
+          "label": "Realized to date",
+          "description": "Cost of completed tasks and dated budget items. This is where the actual line ends."
+        },
+        "committed": {
+          "label": "Committed total",
+          "description": "All task and budget item cost, including tasks that are not completed yet. This matches the actual cost in the project summary."
+        },
+        "note": "The actual line does not reach the committed total because tasks without a completion date have no point on the timeline yet. Their cost is part of the committed total but not of the realized figure."
       }
     }
   }

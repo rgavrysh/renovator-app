@@ -8,6 +8,7 @@ import { useProjectReport } from '../../hooks/useProjectReport';
 import { ProjectReportHeader } from './ProjectReportHeader';
 import { ProjectProgressBlock } from './ProjectProgressBlock';
 import { MilestoneReportTable } from './MilestoneReportTable';
+import { BudgetBurndownPanel } from './BudgetBurndownPanel';
 
 export interface ProjectReportModalProps {
   /** Project to report on. Nothing is fetched while this is `null`. */
@@ -96,6 +97,12 @@ export const ProjectReportModal: React.FC<ProjectReportModalProps> = ({
                   <ProjectProgressBlock progress={report.progress} />
                 ) : testId === 'project-report-milestones' ? (
                   <MilestoneReportTable milestones={report.milestones} />
+                ) : testId === 'project-report-budget-burndown' ? (
+                  <BudgetBurndownPanel
+                    burndown={report.burndown}
+                    realizedToDate={report.header.realizedToDate}
+                    committedTotal={report.header.committedTotal}
+                  />
                 ) : (
                   <h3 className="text-ui font-medium text-gray-700">{t(titleKey)}</h3>
                 )}

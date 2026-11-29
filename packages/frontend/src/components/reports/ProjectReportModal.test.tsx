@@ -22,7 +22,14 @@ const get = vi.mocked(apiModule.apiClient.get);
 
 /** The shell never inspects the payload, so an opaque marker object is enough. */
 const fakeReport = {
-  header: { name: 'Kitchen' },
+  header: { name: 'Kitchen', realizedToDate: 0, committedTotal: 0 },
+  burndown: {
+    planned: [],
+    actualRemaining: [],
+    remainingTaskCount: [],
+    remainingTaskValue: [],
+    todayMarker: '2026-02-10',
+  },
   progress: {
     milestoneCountPercent: 0,
     costWeightedPercent: null,
@@ -227,6 +234,7 @@ describe('ProjectReportModal header block', () => {
     get.mockResolvedValue({
       progress: fakeReport.progress,
       milestones: fakeReport.milestones,
+      burndown: fakeReport.burndown,
       header: {
         projectId: 'p1',
         name: 'Bathroom refit',
@@ -338,5 +346,55 @@ describe('ProjectReportModal milestone table', () => {
     expect(within(slot).getByTestId('project-report-milestone-row-unassigned')).toBeInTheDocument();
     // The other slots stay untouched placeholders.
     expect(screen.getByTestId('project-report-budget-burndown')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectReportModal budget burndown panel', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('mounts the budget burndown panel inside the budget burndown slot', async () => {
+    get.mockResolvedValue({
+      ...fakeReport,
+      header: { ...fakeReport.header, realizedToDate: 3000, committedTotal: 4000 },
+      burndown: {
+        planned: [
+          { date: '2026-01-01', value: 5000 },
+          { date: '2026-03-01', value: 0 },
+        ],
+        actualRemaining: [
+          { date: '2026-01-10', value: 4000 },
+          { date: '2026-02-01', value: 2000 },
+        ],
+        remainingTaskCount: [],
+        remainingTaskValue: [],
+        todayMarker: '2026-02-10',
+      },
+    } as unknown as ProjectReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-budget-burndown');
+    expect(slot.querySelectorAll('.recharts-line')).toHaveLength(2);
+    expect(slot.querySelectorAll('.recharts-reference-line')).toHaveLength(1);
+    expect(within(slot).getByTestId('project-report-budget-burndown-realized-value')).toHaveTextContent(
+      '$3,000.00'
+    );
+    expect(within(slot).getByTestId('project-report-budget-burndown-committed-value')).toHaveTextContent(
+      '$4,000.00'
+    );
+    expect(within(slot).getByTestId('project-report-budget-burndown-note')).toBeInTheDocument();
+    // The other slots stay untouched placeholders.
+    expect(screen.getByTestId('project-report-time-burndown')).toBeInTheDocument();
+  });
+
+  it('shows the empty state in the slot when the payload has no dated spend', async () => {
+    get.mockResolvedValue(fakeReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-budget-burndown');
+    expect(within(slot).getByTestId('project-report-budget-burndown-empty')).toBeInTheDocument();
   });
 });
