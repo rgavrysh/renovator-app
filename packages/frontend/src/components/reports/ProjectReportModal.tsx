@@ -5,6 +5,7 @@ import { Spinner } from '../ui/Spinner';
 import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 import { useProjectReport } from '../../hooks/useProjectReport';
+import { ProjectReportHeader } from './ProjectReportHeader';
 
 export interface ProjectReportModalProps {
   /** Project to report on. Nothing is fetched while this is `null`. */
@@ -87,7 +88,11 @@ export const ProjectReportModal: React.FC<ProjectReportModalProps> = ({
                 aria-label={t(titleKey)}
                 className="rounded-linear border border-dashed border-border p-4"
               >
-                <h3 className="text-ui font-medium text-gray-700">{t(titleKey)}</h3>
+                {testId === 'project-report-header' ? (
+                  <ProjectReportHeader header={report.header} />
+                ) : (
+                  <h3 className="text-ui font-medium text-gray-700">{t(titleKey)}</h3>
+                )}
               </section>
             ))}
           </div>

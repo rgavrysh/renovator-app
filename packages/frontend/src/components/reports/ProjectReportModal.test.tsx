@@ -208,3 +208,41 @@ describe('reports.project i18n scaffold', () => {
     expect(flatten(uk.reports.project).sort()).toEqual(flatten(en.reports.project).sort());
   });
 });
+
+describe('ProjectReportModal header block', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('mounts the header block inside the header slot', async () => {
+    get.mockResolvedValue({
+      header: {
+        projectId: 'p1',
+        name: 'Bathroom refit',
+        clientName: 'Acme',
+        status: 'active',
+        startDate: '2026-02-01',
+        estimatedEndDate: '2026-05-01',
+        actualEndDate: null,
+        totalActual: 5000,
+        totalEstimated: 4000,
+        varianceAbsolute: 1000,
+        variancePercent: 25,
+        budgetHealth: 'critical',
+        realizedToDate: 4000,
+        committedTotal: 5000,
+      },
+    } as unknown as ProjectReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-header');
+    expect(within(slot).getByText('Bathroom refit')).toBeInTheDocument();
+    expect(within(slot).getByText('Critical alert')).toBeInTheDocument();
+    expect(
+      within(slot).getByText('Resource costs are excluded from actual cost and budget totals.')
+    ).toBeInTheDocument();
+    // The other slots stay untouched placeholders.
+    expect(screen.getByTestId('project-report-progress')).toBeInTheDocument();
+  });
+});

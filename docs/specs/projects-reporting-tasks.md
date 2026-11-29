@@ -718,7 +718,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New component, no caller. `Modal` is consumed, not modified.
   - **Out of scope:** All content blocks (T29–T36); the entry point (T37).
 
-- [ ] **T29. Header block**
+- [x] **T29. Header block**
+  - **Implementation note:** `ProjectReportHeader` takes `{ header: ProjectReportHeader }` (the payload's `header` block) and renders every figure and the health level straight from it; the 10/20 thresholds are not recomputed client-side. Health is an `Alert` (`success`/`warning`/`danger`, the `BudgetOverview` treatment) inside `project-report-budget-health` with a `data-health` attribute. A `null` (or non-finite) `variancePercent` renders as an em dash, as do missing start/estimated end dates; the actual end date row is omitted when `null`. Mounted by `ProjectReportModal` in the `project-report-header` slot only; other slots untouched. i18n under `reports.project.header.*` (en/uk parity, asserted).
   - **Spec reference:** §4 PR-3; §3 (budget health, total actual, estimated budget); §7 "Decide on resources explicitly"
   - **Depends on:** T28
   - **Files touched:**

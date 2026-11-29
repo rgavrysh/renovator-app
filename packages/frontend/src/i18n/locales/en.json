@@ -662,6 +662,31 @@
         "timeBurndown": "Task burndown",
         "spendByMilestone": "Spend by milestone",
         "spendByCategory": "Spend by budget category"
+      },
+      "header": {
+        "noClient": "No client",
+        "startDate": "Start date",
+        "estimatedEndDate": "Estimated end date",
+        "actualEndDate": "Actual end date",
+        "actualCost": "Actual cost",
+        "estimatedBudget": "Estimated budget",
+        "varianceAbsolute": "Variance",
+        "variancePercent": "Variance (%)",
+        "health": {
+          "ok": {
+            "title": "On budget",
+            "message": "Actual cost is within 10% of the estimated budget or below it."
+          },
+          "warning": {
+            "title": "Budget alert",
+            "message": "Actual cost exceeds the estimated budget by more than 10%."
+          },
+          "critical": {
+            "title": "Critical alert",
+            "message": "Actual cost exceeds the estimated budget by more than 20%."
+          }
+        },
+        "resourcesExcluded": "Resource costs are excluded from actual cost and budget totals."
       }
     }
   }
