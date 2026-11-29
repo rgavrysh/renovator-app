@@ -5,6 +5,7 @@ import { Container } from '../components/layout/Container';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { CohortAnalysisTable } from '../components/reports/CohortAnalysisTable';
+import { OutlierPanel } from '../components/reports/OutlierPanel';
 import { PortfolioFilterBar } from '../components/reports/PortfolioFilterBar';
 import { PortfolioBubblePanel } from '../components/reports/PortfolioBubblePanel';
 import { PortfolioKpiRow } from '../components/reports/PortfolioKpiRow';
@@ -95,12 +96,13 @@ export const PortfolioReport: React.FC = () => {
         <div className="space-y-6" data-testid="portfolio-report-content">
           {PANEL_SLOTS.map(({ testId, titleKey }) => {
             // T41 fills the status summary slot, T42 the KPI slot, T43 the
-            // bubble slot and T44 the cohort slot; the others stay placeholders.
+            // bubble slot, T44 the cohort slot and T45 the outlier slot.
             const filled =
               (testId === 'portfolio-report-status-summary' ||
                 testId === 'portfolio-report-kpis' ||
                 testId === 'portfolio-report-bubble' ||
-                testId === 'portfolio-report-cohorts') &&
+                testId === 'portfolio-report-cohorts' ||
+                testId === 'portfolio-report-outliers') &&
               report !== null;
             return (
               <section
@@ -126,6 +128,9 @@ export const PortfolioReport: React.FC = () => {
                 )}
                 {filled && testId === 'portfolio-report-cohorts' && (
                   <CohortAnalysisTable cohorts={report.cohorts} />
+                )}
+                {filled && testId === 'portfolio-report-outliers' && (
+                  <OutlierPanel cohorts={report.cohorts} projects={report.projects} />
                 )}
               </section>
             );

@@ -503,6 +503,123 @@ describe('PortfolioReport cohort analysis', () => {
   });
 });
 
+describe('PortfolioReport outlier panel', () => {
+  const deviationOf = (overrides: Record<string, unknown>) => ({
+    costAbsolute: 0,
+    costPercent: 0,
+    costPerSqmAbsolute: 0,
+    costPerSqmPercent: 0,
+    durationAbsolute: 0,
+    durationPercent: 0,
+    daysPerSqmAbsolute: 0,
+    daysPerSqmPercent: 0,
+    isOutlier: false,
+    outlierMetrics: [],
+    suppressed: true,
+    suppressionReason: 'insufficient_sample',
+    ...overrides,
+  });
+
+  const cohort = (key: string, overrides: Record<string, unknown> = {}) => ({
+    cohort: key,
+    projectCount: 0,
+    completedCount: 0,
+    durationSampleCount: 0,
+    averageTotalCost: null,
+    medianTotalCost: null,
+    averageCostPerSqm: null,
+    averageDurationDays: null,
+    averageDaysPerSqm: null,
+    outlierFlaggingSuppressed: true,
+    suppressionReason: 'insufficient_sample',
+    ...overrides,
+  });
+
+  const outlierReport = {
+    marker: 'portfolio',
+    statusSummary: [],
+    projectsWithoutArea: [],
+    kpis: {
+      activeProjectCount: 0,
+      totalActualCost: 0,
+      averageCostPerSqm: null,
+      onTimeCompletionRate: null,
+    },
+    cohorts: [
+      cohort('small', {
+        projectCount: 4,
+        completedCount: 4,
+        outlierFlaggingSuppressed: false,
+        suppressionReason: null,
+      }),
+      cohort('medium', { projectCount: 1, completedCount: 3 }),
+      cohort('large'),
+      cohort('unknown'),
+    ],
+    projects: [
+      {
+        projectId: 'small-1',
+        name: 'Pricey bathroom',
+        clientName: null,
+        status: 'completed',
+        areaSqm: 30,
+        totalActual: 9000,
+        durationDays: 20,
+        cohort: 'small',
+        deviation: deviationOf({
+          costPerSqmAbsolute: 120,
+          costPerSqmPercent: 40,
+          isOutlier: true,
+          outlierMetrics: ['costPerSqm'],
+          suppressed: false,
+          suppressionReason: null,
+        }),
+      },
+      {
+        projectId: 'medium-1',
+        name: 'Living room',
+        clientName: null,
+        status: 'completed',
+        areaSqm: 60,
+        totalActual: 9000,
+        durationDays: 20,
+        cohort: 'medium',
+        deviation: deviationOf({ costPerSqmAbsolute: -20, costPerSqmPercent: -10 }),
+      },
+    ],
+  } as unknown as PortfolioReportPayload;
+
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue(outlierReport);
+    reportsConfig.enabled = true;
+  });
+
+  it('renders the payload deviations, flags and suppression inside the outlier slot', async () => {
+    renderWithLocation('/reports');
+    const slot = within(await screen.findByTestId('portfolio-report-outliers'));
+
+    expect(slot.getByTestId('portfolio-outlier-flag-small-1')).toHaveAttribute('data-flag', 'outlier');
+    expect(slot.getByTestId('portfolio-outlier-small-1-cost-sqm-percent')).toHaveTextContent('+40%');
+    expect(slot.getByTestId('portfolio-outlier-small-1-cost-sqm')).toHaveAttribute(
+      'data-direction',
+      'above'
+    );
+    expect(slot.getByTestId('portfolio-outlier-suppressed-medium')).toHaveAttribute(
+      'data-reason',
+      'insufficient_sample'
+    );
+    expect(slot.getByTestId('portfolio-outlier-flag-medium-1')).toHaveAttribute(
+      'data-flag',
+      'suppressed'
+    );
+    expect(slot.getByRole('link', { name: 'Living room' })).toHaveAttribute(
+      'href',
+      '/projects/medium-1'
+    );
+  });
+});
+
 describe('reports route registration', () => {
   type RouterModule = typeof import('../router');
 

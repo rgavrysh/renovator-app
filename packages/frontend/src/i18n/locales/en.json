@@ -732,6 +732,50 @@
         "noAreaTitle_one": "{{count}} project has no area recorded",
         "noAreaTitle_other": "{{count}} projects have no area recorded",
         "noAreaHint": "These projects are not in any size band, so they have no cohort averages. They still count in the portfolio totals."
+      },
+      "outliers": {
+        "hint": "Within each size band, every project is compared with the band average (completed projects only) for cost and duration, as raw totals and per sq.m. Only completed projects are ever flagged as outliers.",
+        "deviationKey": "Each figure is the difference from the band average, with its percentage. An arrow and the words above or below average show the direction.",
+        "rule": "A completed project is flagged when its cost per sq.m. or days per sq.m. is more than {{percent}}% above or below the band average.",
+        "tableLabel": "Deviation from the average, {{band}} projects",
+        "scrollHint": "Scroll sideways to see every column.",
+        "emptyBand": "No projects in this size band.",
+        "noAreaNote": "Projects with no area recorded are not in a size band, so they are not compared here.",
+        "notAvailable": "Not available",
+        "groups": {
+          "raw": "Raw totals",
+          "perSqm": "Per sq.m."
+        },
+        "columns": {
+          "project": "Project",
+          "status": "Status",
+          "cost": "Total cost",
+          "duration": "Duration (days)",
+          "costPerSqm": "Cost per sq.m.",
+          "daysPerSqm": "Days per sq.m.",
+          "flag": "Outlier"
+        },
+        "direction": {
+          "above": "above average",
+          "below": "below average",
+          "equal": "same as average"
+        },
+        "metrics": {
+          "costPerSqm": "Cost per sq.m.",
+          "daysPerSqm": "Days per sq.m."
+        },
+        "flag": {
+          "outlier": "Outlier",
+          "none": "Not flagged",
+          "off": "Flagging off"
+        },
+        "suppression": {
+          "title": "Outlier flagging is off for this size band",
+          "reasons": {
+            "insufficient_sample": "There are too few completed projects in this size band for an outlier label to mean anything. Flagging needs at least {{min}} completed projects. Deviations are still shown.",
+            "unknown": "Outlier flagging is not available for this size band. Deviations are still shown."
+          }
+        }
       }
     },
     "project": {
