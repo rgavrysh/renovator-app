@@ -864,7 +864,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** Integration pass over components that are still only reachable from tests.
   - **Out of scope:** The entry point (T37).
 
-- [ ] **T37. Wire the Quick Stats expand affordance**
+- [x] **T37. Wire the Quick Stats expand affordance**
+  - **Implementation note:** `CardHeader`'s `action` is `config.reports.enabled ? <IconButton … Maximize2 /> : undefined`, so with the flag off `CardHeader` renders exactly the DOM it did before (its `action &&` guard emits nothing). `ProjectReportModal` is mounted at the end of the page's modal list only when `config.reports.enabled && id`, driven by one `isReportOpen` state; the report is fetched by `useProjectReport` only while `isOpen`. i18n key `projectDetail.expandQuickStats` (en/uk). In `ProjectDetail.test.tsx` the existing mock *setup* was extended (not any assertion): the `../utils/api` mock now spreads `importOriginal()` so `ApiError` survives, and the `../config` mock gained a hoisted mutable `reports` object (reset to `enabled: false` in `beforeEach`) — without it `config.reports` would be undefined in the existing tests.
   - **Spec reference:** §4 PR-1, PR-2
   - **Depends on:** T22, T28, T36
   - **⚠️ This is the enablement task for Phase 4** — the first change users can see, and the only one in this phase touching an existing screen. Gate it on `config.reports.enabled` (T22) so merging to `main` with the flag off leaves `ProjectDetail` visually identical.

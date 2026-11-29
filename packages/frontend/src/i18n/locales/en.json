@@ -150,6 +150,7 @@
     "removeBudgetConfirm": "Are you sure you want to remove the entire budget? All budget items will be deleted. This action cannot be undone.",
     "budgetItems": "Budget Items",
     "quickStats": "Quick Stats",
+    "expandQuickStats": "Open project report",
     "milestones": "Milestones",
     "budgetExportSuccess": "Budget exported successfully!",
     "deleteBudgetItemConfirm": "Are you sure you want to delete \"{{name}}\" from the budget?",

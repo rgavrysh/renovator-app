@@ -10,7 +10,7 @@ import { Alert } from '../components/ui/Alert';
 import { Divider } from '../components/ui/Divider';
 import { StatusIcon } from '../components/ui/StatusIcon';
 import { IconButton } from '../components/ui/IconButton';
-import { Pencil, Check, X, RefreshCw, FileDown, Loader2, Plus } from 'lucide-react';
+import { Pencil, Check, X, RefreshCw, FileDown, Loader2, Plus, Maximize2 } from 'lucide-react';
 import { formatCurrency } from '../utils/currency';
 import { MilestoneList, type Milestone, MilestoneStatus } from '../components/MilestoneList';
 import { MilestoneForm } from '../components/MilestoneForm';
@@ -24,6 +24,7 @@ import { PhotoUpload } from '../components/PhotoUpload';
 import { PhotoGallery } from '../components/PhotoGallery';
 import { BudgetItemsList, BudgetItem } from '../components/BudgetItemsList';
 import { BudgetItemForm } from '../components/BudgetItemForm';
+import { ProjectReportModal } from '../components/reports/ProjectReportModal';
 import {
   MilestoneFilter,
   MilestoneFilterChip,
@@ -149,6 +150,7 @@ export const ProjectDetail: React.FC = () => {
   const [budgetMilestoneFilter, setBudgetMilestoneFilter] = useState<MilestoneFilterValue>(MILESTONE_FILTER_ALL);
   const [budgetItemsMilestoneFilter, setBudgetItemsMilestoneFilter] =
     useState<MilestoneFilterValue>(MILESTONE_FILTER_ALL);
+  const [isReportOpen, setIsReportOpen] = useState(false);
 
   // A filter pointing at a deleted milestone would silently show nothing.
   useEffect(() => {
@@ -1245,7 +1247,18 @@ export const ProjectDetail: React.FC = () => {
 
             {/* Quick Stats */}
             <Card>
-              <CardHeader title={t('projectDetail.quickStats')} />
+              <CardHeader
+                title={t('projectDetail.quickStats')}
+                action={
+                  config.reports.enabled ? (
+                    <IconButton
+                      label={t('projectDetail.expandQuickStats')}
+                      icon={<Maximize2 className="h-4 w-4" strokeWidth={1.5} />}
+                      onClick={() => setIsReportOpen(true)}
+                    />
+                  ) : undefined
+                }
+              />
               <CardContent>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -1386,6 +1399,15 @@ export const ProjectDetail: React.FC = () => {
             </Button>
           </ModalFooter>
         </Modal>
+
+        {/* Project Report Modal — flag-gated; fetches only while open */}
+        {config.reports.enabled && id && (
+          <ProjectReportModal
+            projectId={id}
+            isOpen={isReportOpen}
+            onClose={() => setIsReportOpen(false)}
+          />
+        )}
     </Container>
   );
 };

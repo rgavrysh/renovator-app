@@ -1,17 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProjectDetail } from './ProjectDetail';
 import { AuthProvider } from '../contexts/AuthContext';
 import * as apiModule from '../utils/api';
 
 // Mock the API client
-vi.mock('../utils/api', () => ({
-  apiClient: {
-    get: vi.fn(),
-    post: vi.fn(),
-  },
-}));
+// Keep the real ApiError export (ProjectReportModal -> useProjectReport imports it).
+vi.mock('../utils/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/api')>();
+  return {
+    ...actual,
+    apiClient: {
+      get: vi.fn(),
+      post: vi.fn(),
+    },
+  };
+});
+
+// Mutable so individual tests can flip the reports flag; defaults to off like production.
+const reportsConfig = vi.hoisted(() => ({ enabled: false }));
 
 // Mock the config
 vi.mock('../config', () => ({
@@ -19,6 +27,7 @@ vi.mock('../config', () => ({
     api: {
       url: 'http://localhost:4000',
     },
+    reports: reportsConfig,
   },
 }));
 
@@ -162,6 +171,7 @@ const mockApiForProject = (project: typeof mockProject) => {
 describe('ProjectDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    reportsConfig.enabled = false;
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -544,6 +554,106 @@ describe('ProjectDetail', () => {
       expect(first.tagName).toBe('P');
       expect(second.tagName).toBe('P');
       expect(first.className).toContain('text-body');
+    });
+  });
+
+  describe('T37 — Quick Stats expand affordance (PR-1, PR-2, X-4)', () => {
+    const EXPAND_LABEL = 'Open project report';
+
+    /** The report endpoint never resolves, so an opened modal stays in its loading state. */
+    const mockApiWithPendingReport = () => {
+      mockApiForProject(mockProject);
+      vi.mocked(apiModule.apiClient.get).mockImplementation((endpoint: string) => {
+        if (endpoint.startsWith('/api/reports/')) return new Promise(() => {});
+        if (endpoint.includes('/milestones')) return Promise.resolve(mockMilestones);
+        if (endpoint.includes('/tasks')) return Promise.resolve(mockTasks);
+        if (endpoint.includes('/budget')) return Promise.resolve(mockBudget);
+        return Promise.resolve(mockProject);
+      });
+    };
+
+    const renderLoaded = async () => {
+      mockApiWithPendingReport();
+      const view = renderWithRouter();
+      await waitFor(() => {
+        expect(screen.getByText('Kitchen Renovation')).toBeInTheDocument();
+      });
+      return view;
+    };
+
+    const getQuickStatsCard = (): HTMLElement => {
+      const heading = screen.getByRole('heading', { name: 'Quick Stats' });
+      const card = heading.closest('.rounded-linear');
+      if (!(card instanceof HTMLElement)) throw new Error('Quick Stats card not found');
+      return card;
+    };
+
+    const reportRequests = () =>
+      vi
+        .mocked(apiModule.apiClient.get)
+        .mock.calls.filter(([endpoint]) => endpoint.startsWith('/api/reports/'));
+
+    it('renders the expand affordance when reports are enabled', async () => {
+      reportsConfig.enabled = true;
+      await renderLoaded();
+
+      const button = within(getQuickStatsCard()).getByRole('button', { name: EXPAND_LABEL });
+      expect(button).toHaveAttribute('title', EXPAND_LABEL);
+    });
+
+    it('hides the affordance when reports are disabled', async () => {
+      reportsConfig.enabled = false;
+      await renderLoaded();
+
+      expect(screen.queryByRole('button', { name: EXPAND_LABEL })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('project-report-modal-body')).not.toBeInTheDocument();
+      expect(reportRequests()).toHaveLength(0);
+    });
+
+    it('opens the report modal on click', async () => {
+      reportsConfig.enabled = true;
+      await renderLoaded();
+      expect(screen.queryByTestId('project-report-modal-body')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: EXPAND_LABEL }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('project-report-modal-body')).toBeInTheDocument();
+      });
+      expect(reportRequests()).toEqual([['/api/reports/projects/project-1']]);
+    });
+
+    it('leaves the collapsed quick stats content unchanged', async () => {
+      reportsConfig.enabled = false;
+      const off = await renderLoaded();
+      const offContent = getQuickStatsCard().querySelector('.space-y-3')?.outerHTML;
+      off.unmount();
+
+      reportsConfig.enabled = true;
+      await renderLoaded();
+      const card = getQuickStatsCard();
+      const onContent = card.querySelector('.space-y-3');
+
+      expect(onContent?.outerHTML).toBe(offContent);
+      const stats = within(card);
+      expect(stats.getByText('Milestones').nextElementSibling).toHaveTextContent('2');
+      expect(stats.getByText('Tasks').nextElementSibling).toHaveTextContent('2');
+      expect(stats.getByText('Progress').nextElementSibling).toHaveTextContent('50%');
+    });
+
+    it('does not request the report on page load', async () => {
+      reportsConfig.enabled = false;
+      const off = await renderLoaded();
+      const callsWithFlagOff = vi.mocked(apiModule.apiClient.get).mock.calls.length;
+      off.unmount();
+      vi.mocked(apiModule.apiClient.get).mockClear();
+
+      reportsConfig.enabled = true;
+      await renderLoaded();
+      const callsWithFlagOn = vi.mocked(apiModule.apiClient.get).mock.calls.length;
+
+      expect(callsWithFlagOn).toBe(callsWithFlagOff);
+      expect(reportRequests()).toHaveLength(0);
     });
   });
 });
