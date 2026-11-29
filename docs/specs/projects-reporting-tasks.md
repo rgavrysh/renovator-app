@@ -812,7 +812,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New component inside the unreachable modal.
   - **Out of scope:** Money burndown (T32).
 
-- [ ] **T34. Spend by milestone panel**
+- [x] **T34. Spend by milestone panel**
+  - **Implementation note:** `SpendByMilestonePanel` takes `{ spendByMilestone: SpendSlice[] }` (the payload's `spendByMilestone` block; the modal passes `report.spendByMilestone`) and hands the slices unchanged to `DonutChartPanel` (unmodified) with translated title, subtitle and caption; nothing is summed or re-bucketed client-side, and Unassigned stays part of the total (D5). Behavior comes from the primitive: a non-zero Unassigned slice draws an arc even when it is the only slice; a zero-value Unassigned slice stays in the legend (0, 0%) with no arc when other slices have cost; when **every** slice is zero (or there are none) the primitive's empty state ("No spend to chart yet.", `role="status"`) replaces the chart and legend, and the caption still renders. The caption (`reports.project.spendByMilestone.caption`) says it covers all actual cost, tasks plus budget items, including cost not linked to a milestone, as the complement of T35's "budget items only". The spend-by-milestone slot was already ordered above the spend-by-category slot (asserted in the mounted-in-modal test). i18n under `reports.project.spendByMilestone.*` (en/uk parity, asserted; uk uses the existing "етап"/"Без етапу" terminology). The modal test fixtures gained `spendByMilestone` (fixture data only, no assertions changed) because the slot now reads `report.spendByMilestone`.
   - **Spec reference:** §4 PR-8; §3 (Unassigned bucket)
   - **Depends on:** T25, T28
   - **Files touched:**

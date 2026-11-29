@@ -754,6 +754,11 @@
           "value": "Value of tasks not yet completed (currency)"
         },
         "empty": "There are no completed tasks to chart yet. The task burndown appears once at least one task has a completion date."
+      },
+      "spendByMilestone": {
+        "title": "Spend by milestone",
+        "subtitle": "Actual cost per milestone, including cost not linked to any milestone.",
+        "caption": "Covers all actual cost, tasks plus budget items, including cost not linked to any milestone (Unassigned). Slices add up to the total actual cost."
       }
     }
   }

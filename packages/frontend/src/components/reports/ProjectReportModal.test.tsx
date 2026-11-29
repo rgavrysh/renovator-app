@@ -37,6 +37,7 @@ const fakeReport = {
     completedMilestoneCount: 0,
   },
   milestones: [],
+  spendByMilestone: [],
 } as unknown as ProjectReport;
 
 const BLOCK_TEST_IDS = [
@@ -235,6 +236,7 @@ describe('ProjectReportModal header block', () => {
       progress: fakeReport.progress,
       milestones: fakeReport.milestones,
       burndown: fakeReport.burndown,
+      spendByMilestone: fakeReport.spendByMilestone,
       header: {
         projectId: 'p1',
         name: 'Bathroom refit',
@@ -467,5 +469,77 @@ describe('ProjectReportModal time burndown panel', () => {
 
     const slot = await screen.findByTestId('project-report-time-burndown');
     expect(within(slot).getByTestId('project-report-time-burndown-empty')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectReportModal spend by milestone panel', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  const reportWithSpend = {
+    ...fakeReport,
+    spendByMilestone: [
+      {
+        key: 'm-1',
+        label: 'Demolition',
+        amount: 300,
+        isUnassigned: false,
+        itemsOnly: false,
+        category: null,
+      },
+      {
+        key: 'unassigned',
+        label: 'Unassigned',
+        amount: 100,
+        isUnassigned: true,
+        itemsOnly: false,
+        category: null,
+      },
+    ],
+  } as unknown as ProjectReport;
+
+  it('mounts the spend by milestone panel inside its slot, above the category slot', async () => {
+    get.mockResolvedValue(reportWithSpend);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-spend-by-milestone');
+    expect(
+      within(slot).getByTestId('project-report-spend-by-milestone-panel')
+    ).toBeInTheDocument();
+    expect(slot.querySelectorAll('.recharts-pie-sector')).toHaveLength(2);
+    expect(within(slot).getAllByTestId('donut-legend-item')).toHaveLength(2);
+
+    // It is the primary money breakdown: it precedes the category slot (PR-8).
+    const categorySlot = screen.getByTestId('project-report-spend-by-category');
+    expect(
+      slot.compareDocumentPosition(categorySlot) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      within(categorySlot).queryByTestId('project-report-spend-by-milestone-panel')
+    ).not.toBeInTheDocument();
+  });
+
+  it('states in the slot that the chart covers all actual cost', async () => {
+    get.mockResolvedValue(reportWithSpend);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-spend-by-milestone');
+    expect(within(slot).getByText(en.reports.project.spendByMilestone.caption)).toBeInTheDocument();
+    expect(en.reports.project.spendByMilestone.caption).toMatch(/all actual cost/i);
+    expect(en.reports.project.spendByMilestone.caption).toMatch(/tasks plus budget items/i);
+  });
+
+  it('shows the empty state in the slot when there is no actual cost', async () => {
+    get.mockResolvedValue(fakeReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-spend-by-milestone');
+    expect(within(slot).getByRole('status')).toHaveTextContent(en.reports.charts.donut.empty);
+    expect(slot.querySelectorAll('.recharts-pie-sector')).toHaveLength(0);
+    expect(within(slot).getByText(en.reports.project.spendByMilestone.caption)).toBeInTheDocument();
   });
 });
