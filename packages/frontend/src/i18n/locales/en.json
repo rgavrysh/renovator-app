@@ -700,6 +700,23 @@
           "unavailable": "Not available: the project has no estimated budget."
         },
         "hint": "These two figures measure different things and can legitimately differ. Milestone completion counts every milestone equally, so one finished milestone can read 100%. Cost-weighted completion weighs work by money and can exceed 100% when completed milestones have already cost more than the whole estimate."
+      },
+      "milestones": {
+        "columns": {
+          "milestone": "Milestone",
+          "targetDate": "Target date",
+          "completedDate": "Completed date",
+          "status": "Status",
+          "scheduleVariance": "Schedule variance",
+          "tasks": "Tasks",
+          "completedTasks": "Completed tasks",
+          "actualCost": "Actual cost"
+        },
+        "unassigned": "Unassigned",
+        "unassignedHint": "Cost on tasks and budget items that are not linked to any milestone.",
+        "empty": "This project has no milestones yet.",
+        "overdue": "Overdue",
+        "scrollHint": "Scroll horizontally to see all columns."
       }
     }
   }

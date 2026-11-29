@@ -29,6 +29,7 @@ const fakeReport = {
     milestoneCount: 0,
     completedMilestoneCount: 0,
   },
+  milestones: [],
 } as unknown as ProjectReport;
 
 const BLOCK_TEST_IDS = [
@@ -225,6 +226,7 @@ describe('ProjectReportModal header block', () => {
   it('mounts the header block inside the header slot', async () => {
     get.mockResolvedValue({
       progress: fakeReport.progress,
+      milestones: fakeReport.milestones,
       header: {
         projectId: 'p1',
         name: 'Bathroom refit',
@@ -285,5 +287,56 @@ describe('ProjectReportModal progress block', () => {
     ).toHaveTextContent('130%');
     // The other slots stay untouched placeholders.
     expect(screen.getByTestId('project-report-milestones')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectReportModal milestone table', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it('mounts the milestone table inside the milestones slot', async () => {
+    get.mockResolvedValue({
+      ...fakeReport,
+      milestones: [
+        {
+          milestoneId: 'm1',
+          isUnassigned: false,
+          name: 'Demolition',
+          orderIndex: 0,
+          targetDate: '2026-03-01',
+          completedDate: '2026-02-27',
+          status: 'completed',
+          scheduleVarianceDays: -2,
+          isOverdue: false,
+          taskCount: 3,
+          completedTaskCount: 3,
+          actualCost: 1200,
+        },
+        {
+          milestoneId: null,
+          isUnassigned: true,
+          name: 'unassigned',
+          orderIndex: null,
+          targetDate: null,
+          completedDate: null,
+          status: null,
+          scheduleVarianceDays: null,
+          isOverdue: false,
+          taskCount: 1,
+          completedTaskCount: 0,
+          actualCost: 50,
+        },
+      ],
+    } as unknown as ProjectReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-milestones');
+    expect(within(slot).getByText('Demolition')).toBeInTheDocument();
+    expect(within(slot).getByText('2 days early')).toBeInTheDocument();
+    expect(within(slot).getByTestId('project-report-milestone-row-unassigned')).toBeInTheDocument();
+    // The other slots stay untouched placeholders.
+    expect(screen.getByTestId('project-report-budget-burndown')).toBeInTheDocument();
   });
 });
