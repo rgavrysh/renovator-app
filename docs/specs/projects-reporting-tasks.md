@@ -661,7 +661,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New presentational component with no callers.
   - **Out of scope:** Spend panels themselves (T34, T35).
 
-- [ ] **T26. Bubble chart panel primitive**
+- [x] **T26. Bubble chart panel primitive**
   - **Spec reference:** §5 RR-6; §1 "Bubble chart axes"
   - **Depends on:** T21, T23
   - **Files touched:**
@@ -676,6 +676,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
     - Tests: `it('renders one bubble per point')`, `it('calls onSelect with the project id on click')`, `it('shows name, client, area, cost, and duration in the tooltip')`, `it('renders an empty state with no points')`.
   - **Non-breaking note:** New presentational component with no callers.
   - **Out of scope:** The area-less project list beneath the chart (T43); navigation (T43).
+  - **Decision note (user-approved):** `utils/statusColors.ts` only maps statuses to Badge variants, not chart-usable colors. To satisfy "status colors sourced from `statusColors.ts`", the status→chart-color mapping was added **to `utils/statusColors.ts`** (`STATUS_VARIANT_CHART_COLORS` and `getProjectStatusChartColor`, derived from `getProjectStatusVariant`, hex = the matching Tailwind 500 tokens) — a file outside this task's original **Files touched** list, added additively with new tests in `statusColors.test.ts`. `archived` intentionally shares the `completed` gray (both resolve to the `default` variant); the tooltip still shows the status text. `chartLib.ts` also gained a `useActiveTooltipDataPoints` re-export, used to know which bubble is keyboard-focused for Enter/Space activation.
 
 - [ ] **T27. `useProjectReport` data hook**
   - **Spec reference:** §4 PR-3 – PR-9; §6 X-4

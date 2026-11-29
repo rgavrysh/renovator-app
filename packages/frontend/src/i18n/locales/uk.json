@@ -636,6 +636,26 @@
       "donut": {
         "ariaLabel": "Кільцева діаграма",
         "empty": "Ще немає витрат для діаграми."
+      },
+      "bubble": {
+        "ariaLabel": "Діаграма площі та вартості проєктів",
+        "empty": "Ще немає проєктів із площею для діаграми.",
+        "xAxis": "Площа (м²)",
+        "yAxis": "Загальна фактична вартість",
+        "areaValue": "{{value}} м²",
+        "durationValue_one": "{{count}} день",
+        "durationValue_few": "{{count}} дні",
+        "durationValue_many": "{{count}} днів",
+        "durationValue_other": "{{count}} дня",
+        "tooltip": {
+          "client": "Клієнт",
+          "area": "Площа",
+          "cost": "Загальна фактична вартість",
+          "duration": "Тривалість",
+          "status": "Статус",
+          "noClient": "Без клієнта",
+          "notAvailable": "Немає даних"
+        }
       }
     }
   }

@@ -622,6 +622,24 @@
       "donut": {
         "ariaLabel": "Donut chart",
         "empty": "No spend to chart yet."
+      },
+      "bubble": {
+        "ariaLabel": "Project size and cost chart",
+        "empty": "No projects with an area to chart yet.",
+        "xAxis": "Area (sq.m.)",
+        "yAxis": "Total actual cost",
+        "areaValue": "{{value}} sq.m.",
+        "durationValue_one": "{{count}} day",
+        "durationValue_other": "{{count}} days",
+        "tooltip": {
+          "client": "Client",
+          "area": "Area",
+          "cost": "Total actual cost",
+          "duration": "Duration",
+          "status": "Status",
+          "noClient": "No client",
+          "notAvailable": "Not available"
+        }
       }
     }
   }

@@ -28,4 +28,5 @@ export {
   XAxis,
   YAxis,
   ZAxis,
+  useActiveTooltipDataPoints,
 } from 'recharts';
