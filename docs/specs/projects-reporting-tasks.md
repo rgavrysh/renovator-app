@@ -792,7 +792,8 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New component inside the unreachable modal.
   - **Out of scope:** Time burndown (T33); the mutable-baseline caveat §9 accepts for v1.
 
-- [ ] **T33. Time burndown panel with a count/value toggle**
+- [x] **T33. Time burndown panel with a count/value toggle**
+  - **Implementation note:** `TimeBurndownPanel` takes `{ burndown: BurndownSeries }` (the payload's `burndown` block; the modal passes `report.burndown`) and uses only `remainingTaskCount`, `remainingTaskValue` and `todayMarker`. The unit lives in local `useState` (`'count'` default, `'value'`), so toggling swaps the single series handed to `LineChartPanel` and its formatter (plain integer `Intl.NumberFormat` for count, `formatCurrency` for value) with no fetch and no recomputation. The toggle is a `role="group"` (accessible name "Burndown unit") of two real `<button type="button" aria-pressed>` elements. Toggle labels ("Task count"/"Task value"), the legend entry ("Remaining task count"/"Remaining task value") and the Y-axis caption (`yUnit`) each name the active unit. **Empty state:** shown instead of the chart when either task series is empty (T13 makes them empty together), so both units always agree; the toggle stays visible and usable. **Date span:** the same payload and the same `todayMarker` as T32 (task lines run from the project start, carried to today); the panel does not widen the X domain to the planned end date, because `LineChartPanel` derives its domain from the series it draws. i18n under `reports.project.timeBurndown.*` (en/uk parity, asserted). The modal test fixtures needed no change (`burndown` already carried the task lines); a mounted-in-modal block asserts one `get` call across a toggle.
   - **Spec reference:** §4 PR-7; decision D4
   - **Depends on:** T24, T28
   - **Files touched:**

@@ -736,6 +736,24 @@
           "description": "All task and budget item cost, including tasks that are not completed yet. This matches the actual cost in the project summary."
         },
         "note": "The actual line does not reach the committed total because tasks without a completion date have no point on the timeline yet. Their cost is part of the committed total but not of the realized figure."
+      },
+      "timeBurndown": {
+        "title": "Task burndown",
+        "subtitle": "Remaining work over time, by number of tasks or by task value. Not a money burndown.",
+        "toggle": {
+          "label": "Burndown unit",
+          "count": "Task count",
+          "value": "Task value"
+        },
+        "series": {
+          "count": "Remaining task count",
+          "value": "Remaining task value"
+        },
+        "yUnit": {
+          "count": "Tasks not yet completed (number of tasks)",
+          "value": "Value of tasks not yet completed (currency)"
+        },
+        "empty": "There are no completed tasks to chart yet. The task burndown appears once at least one task has a completion date."
       }
     }
   }

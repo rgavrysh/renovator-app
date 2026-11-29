@@ -398,3 +398,74 @@ describe('ProjectReportModal budget burndown panel', () => {
     expect(within(slot).getByTestId('project-report-budget-burndown-empty')).toBeInTheDocument();
   });
 });
+
+describe('ProjectReportModal time burndown panel', () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  const reportWithTasks = {
+    ...fakeReport,
+    burndown: {
+      planned: [],
+      actualRemaining: [],
+      remainingTaskCount: [
+        { date: '2026-01-01', value: 4 },
+        { date: '2026-02-01', value: 1 },
+      ],
+      remainingTaskValue: [
+        { date: '2026-01-01', value: 4000 },
+        { date: '2026-02-01', value: 900 },
+      ],
+      todayMarker: '2026-02-10',
+    },
+  } as unknown as ProjectReport;
+
+  it('mounts the time burndown panel inside the time burndown slot', async () => {
+    get.mockResolvedValue(reportWithTasks);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-time-burndown');
+    expect(within(slot).getByTestId('project-report-time-burndown-panel')).toBeInTheDocument();
+    expect(slot.querySelectorAll('.recharts-line')).toHaveLength(1);
+    expect(slot.querySelectorAll('.recharts-reference-line')).toHaveLength(1);
+    expect(within(slot).getByRole('button', { name: 'Task count' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    // The budget slot is a separate panel with no spend to chart in this payload.
+    expect(
+      within(screen.getByTestId('project-report-budget-burndown')).queryByTestId(
+        'project-report-time-burndown-panel'
+      )
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not refetch when the unit is toggled', async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue(reportWithTasks);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-time-burndown');
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await user.click(within(slot).getByRole('button', { name: 'Task value' }));
+    expect(within(slot).getByText('Remaining task value')).toBeInTheDocument();
+    await user.click(within(slot).getByRole('button', { name: 'Task count' }));
+    expect(within(slot).getByText('Remaining task count')).toBeInTheDocument();
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('project-report-loading')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty state in the slot when no task has a completion date', async () => {
+    get.mockResolvedValue(fakeReport);
+
+    renderModal();
+
+    const slot = await screen.findByTestId('project-report-time-burndown');
+    expect(within(slot).getByTestId('project-report-time-burndown-empty')).toBeInTheDocument();
+  });
+});

@@ -9,6 +9,7 @@ import { ProjectReportHeader } from './ProjectReportHeader';
 import { ProjectProgressBlock } from './ProjectProgressBlock';
 import { MilestoneReportTable } from './MilestoneReportTable';
 import { BudgetBurndownPanel } from './BudgetBurndownPanel';
+import { TimeBurndownPanel } from './TimeBurndownPanel';
 
 export interface ProjectReportModalProps {
   /** Project to report on. Nothing is fetched while this is `null`. */
@@ -103,6 +104,8 @@ export const ProjectReportModal: React.FC<ProjectReportModalProps> = ({
                     realizedToDate={report.header.realizedToDate}
                     committedTotal={report.header.committedTotal}
                   />
+                ) : testId === 'project-report-time-burndown' ? (
+                  <TimeBurndownPanel burndown={report.burndown} />
                 ) : (
                   <h3 className="text-ui font-medium text-gray-700">{t(titleKey)}</h3>
                 )}
