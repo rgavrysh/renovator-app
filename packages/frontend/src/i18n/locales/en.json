@@ -618,6 +618,10 @@
         "ariaLabel": "Line chart",
         "empty": "No data to chart yet.",
         "today": "Today"
+      },
+      "donut": {
+        "ariaLabel": "Donut chart",
+        "empty": "No spend to chart yet."
       }
     }
   }

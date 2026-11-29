@@ -646,7 +646,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** New presentational component with no callers.
   - **Out of scope:** Data fetching (T27); burndown wiring (T32, T33).
 
-- [ ] **T25. Donut chart panel primitive**
+- [x] **T25. Donut chart panel primitive**
   - **Spec reference:** §4 PR-8, PR-9
   - **Depends on:** T21, T23
   - **Files touched:**
