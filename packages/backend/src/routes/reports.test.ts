@@ -458,3 +458,76 @@ describe('Report route mounting in index.ts', () => {
     expect(mockGetProjectReport).toHaveBeenCalledWith(PROJECT_ID, USER_ID);
   });
 });
+
+describe('Report surface is read-only (X-7)', () => {
+  // Express keeps `methods` on each route and the nested stack on a mounted router,
+  // but @types/express-serve-static-core declares neither, so describe them here.
+  interface RouteLayer {
+    route?: { path: string; methods: Record<string, boolean | undefined> };
+    handle?: { stack?: RouteLayer[] };
+  }
+
+  interface RegisteredRoute {
+    path: string;
+    methods: string[];
+  }
+
+  /** Every route reachable through the router, including routers nested via `router.use`. */
+  function collectRoutes(layers: RouteLayer[]): RegisteredRoute[] {
+    return layers.flatMap((layer): RegisteredRoute[] => {
+      if (layer.route) {
+        const { methods, path } = layer.route;
+        const registered = Object.keys(methods).filter((method) => methods[method]);
+        // `router.all()` flags `_all` and registers no per-method entry.
+        return [{ path, methods: methods._all ? [...registered, '_all'] : registered }];
+      }
+      return layer.handle?.stack ? collectRoutes(layer.handle.stack) : [];
+    });
+  }
+
+  const registeredRoutes = collectRoutes((reportRoutes as unknown as { stack: RouteLayer[] }).stack);
+  const FORBIDDEN_METHODS = ['post', 'put', 'patch', 'delete'] as const;
+
+  it('exposes only GET handlers on /api/reports', () => {
+    // Non-vacuous: the two known report endpoints really are in the stack we inspect.
+    expect(registeredRoutes.map((route) => route.path).sort()).toEqual(
+      expect.arrayContaining(['/portfolio', '/projects/:projectId'])
+    );
+
+    for (const route of registeredRoutes) {
+      expect(route.methods, `methods registered on ${route.path}`).toEqual(['get']);
+    }
+    const allMethods = new Set(registeredRoutes.flatMap((route) => route.methods));
+    for (const method of FORBIDDEN_METHODS) {
+      expect(allMethods.has(method), `${method.toUpperCase()} route registered`).toBe(false);
+    }
+    expect(allMethods.has('_all')).toBe(false);
+  });
+
+  it('does not handle POST, PUT, PATCH or DELETE on report paths at runtime', async () => {
+    mockGetProjectReport.mockResolvedValue({ projectId: PROJECT_ID });
+    const paths = [`/api/reports/projects/${PROJECT_ID}`, '/api/reports/portfolio'];
+
+    // Control: the same paths do succeed for GET, so a 404 below is about the method.
+    for (const path of paths) {
+      const control = await request(app).get(path).set('Authorization', AUTH_HEADER);
+      expect(control.status, `GET ${path}`).toBe(200);
+    }
+    vi.clearAllMocks();
+    mockValidateAccessToken.mockResolvedValue({ valid: true });
+    mockGetUserFromToken.mockResolvedValue({ id: USER_ID });
+
+    for (const method of FORBIDDEN_METHODS) {
+      for (const path of paths) {
+        const response = await request(app)
+          [method](path)
+          .set('Authorization', AUTH_HEADER)
+          .send({ name: 'tampered' });
+
+        expect([404, 405], `${method.toUpperCase()} ${path}`).toContain(response.status);
+      }
+    }
+    expect(mockGetProjectReport).not.toHaveBeenCalled();
+    expect(mockGetPortfolioReport).not.toHaveBeenCalled();
+  });
+});
