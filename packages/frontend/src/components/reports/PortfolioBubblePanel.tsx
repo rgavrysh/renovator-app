@@ -78,11 +78,11 @@ export const PortfolioBubblePanel: React.FC<PortfolioBubblePanelProps> = ({
               <li
                 key={project.projectId}
                 data-testid={`portfolio-bubble-no-area-item-${project.projectId}`}
-                className="flex flex-col gap-1 rounded-linear border border-border p-3"
+                className="flex min-w-0 flex-col gap-1 rounded-linear border border-border p-3"
               >
                 <Link
                   to={`/projects/${encodeURIComponent(project.projectId)}`}
-                  className="self-start rounded-linear text-ui font-medium text-primary-700 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  className="self-start break-words rounded-linear text-ui font-medium text-primary-700 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                   {project.name}
                 </Link>

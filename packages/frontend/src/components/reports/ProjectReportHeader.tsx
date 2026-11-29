@@ -81,7 +81,7 @@ export const ProjectReportHeader: React.FC<ProjectReportHeaderProps> = ({ header
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-gray-900" data-testid="project-report-name">
+          <h3 className="break-words text-lg font-semibold text-gray-900" data-testid="project-report-name">
             {header.name}
           </h3>
           <p className="text-ui text-gray-600" data-testid="project-report-client">

@@ -89,6 +89,18 @@ const NoAreaAction: React.FC<NoAreaActionProps> = ({ projects }) => {
 };
 
 /**
+ * Layout of every direct child of the content grid (X-6): the same idiom as
+ * `ProjectDetail`'s `lg:col-span-*` layout, one column below `lg` and a
+ * two-column grid from `lg` up. Every panel and every RR-9 state is wide (card
+ * grids sized to the viewport, a chart, or a table that scrolls sideways), so
+ * each spans both columns and the page stays a single column at every width;
+ * pairing two panels later is a one-class change. `min-w-0` lets a child
+ * shrink below its content's minimum width, so a wide table scrolls inside its
+ * own `overflow-x-auto` wrapper instead of stretching the grid column.
+ */
+const FULL_WIDTH_PANEL = 'min-w-0 lg:col-span-2';
+
+/**
  * Report panels, top to bottom. Each is a placeholder container with a stable
  * `data-testid`; T40-T46 replace the body of one slot at a time without
  * reworking the page (the filter bar is rendered outside this list, see below).
@@ -170,14 +182,14 @@ export const PortfolioReport: React.FC = () => {
       )}
 
       {!showSpinner && error === null && (
-        <div className="space-y-6" data-testid="portfolio-report-content">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" data-testid="portfolio-report-content">
           {/* RR-9 states sit above the panels and never replace them: every panel
               still renders and degrades on its own (PR-10). */}
           {report !== null && emptyStates?.noMatch && (
             <section
               data-testid="portfolio-empty-no-match"
               aria-label={t('reports.portfolio.empty.noMatch.title')}
-              className="rounded-linear border border-border"
+              className={`${FULL_WIDTH_PANEL} rounded-linear border border-border`}
             >
               <EmptyState
                 icon={<SearchX className="w-12 h-12" strokeWidth={1.5} />}
@@ -201,7 +213,7 @@ export const PortfolioReport: React.FC = () => {
             <section
               data-testid="portfolio-empty-no-area"
               aria-label={t('reports.portfolio.empty.noArea.title')}
-              className="rounded-linear border border-border"
+              className={`${FULL_WIDTH_PANEL} rounded-linear border border-border`}
             >
               <EmptyState
                 icon={<Ruler className="w-12 h-12" strokeWidth={1.5} />}
@@ -215,7 +227,7 @@ export const PortfolioReport: React.FC = () => {
             <section
               data-testid="portfolio-empty-no-baseline"
               aria-label={t('reports.portfolio.empty.noBaseline.title')}
-              className="rounded-linear border border-border"
+              className={`${FULL_WIDTH_PANEL} rounded-linear border border-border`}
             >
               <EmptyState
                 icon={<Hourglass className="w-12 h-12" strokeWidth={1.5} />}
@@ -239,7 +251,7 @@ export const PortfolioReport: React.FC = () => {
                 key={testId}
                 data-testid={testId}
                 aria-label={t(titleKey)}
-                className={`rounded-linear border border-border p-4${filled ? '' : ' border-dashed'}`}
+                className={`${FULL_WIDTH_PANEL} rounded-linear border border-border p-4${filled ? '' : ' border-dashed'}`}
               >
                 {filled && testId === 'portfolio-report-status-summary' && (
                   <PortfolioStatusSummary
