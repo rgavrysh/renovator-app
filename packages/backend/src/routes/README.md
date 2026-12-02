@@ -235,7 +235,7 @@ Only the budget-item date field is documented here; see `routes/budgets.ts` for 
 
 Base path: `/api/reports`
 
-> **Disabled by default.** The router is mounted in `index.ts` only when `REPORTS_ENABLED=true` (`config.reports.enabled`). With the flag unset, every `/api/reports/*` path returns the normal Express `404`. This is a plain config flag, not Unleash.
+> **Enabled by default.** The router is mounted in `index.ts` whenever `config.reports.enabled` is true, which is the case unless `REPORTS_ENABLED` is set to exactly `false` (kill switch). With `REPORTS_ENABLED=false`, every `/api/reports/*` path returns the normal Express `404`. This is a plain config flag, not Unleash.
 
 ### Endpoints
 

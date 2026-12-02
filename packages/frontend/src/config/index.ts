@@ -13,7 +13,9 @@ interface Config {
   };
   /**
    * Plain config flag (not Unleash) gating the reporting UI.
-   * Disabled unless VITE_REPORTS_ENABLED is exactly the string "true".
+   * Enabled by default. Kill switch: set VITE_REPORTS_ENABLED to exactly the string "false"
+   * to disable (build-time value: rebuild or restart the dev server). Every other value,
+   * including unset, empty, "FALSE", "0" and "off", leaves reports enabled.
    */
   reports: {
     enabled: boolean;
@@ -34,7 +36,7 @@ const config: Config = {
     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || 'development',
   },
   reports: {
-    enabled: import.meta.env.VITE_REPORTS_ENABLED === 'true',
+    enabled: import.meta.env.VITE_REPORTS_ENABLED !== 'false',
   },
 };
 

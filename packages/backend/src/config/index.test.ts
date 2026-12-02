@@ -21,16 +21,16 @@ describe('config.reports', () => {
     vi.unstubAllEnvs();
   });
 
-  test('defaults reports.enabled to false', async () => {
+  test('defaults reports.enabled to true', async () => {
     vi.stubEnv('REPORTS_ENABLED', undefined);
     delete process.env.REPORTS_ENABLED;
 
     const config = await loadConfig();
 
-    expect(config.reports).toEqual({ enabled: false });
+    expect(config.reports).toEqual({ enabled: true });
   });
 
-  test('enables reports when REPORTS_ENABLED is "true"', async () => {
+  test('keeps reports enabled when REPORTS_ENABLED is "true"', async () => {
     vi.stubEnv('REPORTS_ENABLED', 'true');
 
     const config = await loadConfig();
@@ -38,11 +38,19 @@ describe('config.reports', () => {
     expect(config.reports.enabled).toBe(true);
   });
 
-  test('treats any other value as false', async () => {
-    for (const value of ['false', 'TRUE', 'True', '1', 'yes', 'on', ' true', 'true ', '']) {
+  test('disables reports (kill switch) when REPORTS_ENABLED is "false"', async () => {
+    vi.stubEnv('REPORTS_ENABLED', 'false');
+
+    const config = await loadConfig();
+
+    expect(config.reports.enabled).toBe(false);
+  });
+
+  test('only the exact string "false" disables reports; any other value leaves them enabled', async () => {
+    for (const value of ['FALSE', 'False', '0', 'no', 'off', ' false', 'false ', '', '1', 'TRUE']) {
       vi.stubEnv('REPORTS_ENABLED', value);
       const config = await loadConfig();
-      expect(config.reports.enabled, `REPORTS_ENABLED=${JSON.stringify(value)}`).toBe(false);
+      expect(config.reports.enabled, `REPORTS_ENABLED=${JSON.stringify(value)}`).toBe(true);
     }
   });
 });

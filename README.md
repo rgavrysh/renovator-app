@@ -132,6 +132,22 @@ renovator-platform/
 - `npm run start` - Start production server
 - `npm run test` - Run tests
 
+## Reporting
+
+Two read-only reporting surfaces are enabled by default:
+
+- **Project execution report.** On a project's page, click the expand icon on the Quick Stats card to open the report modal (budget and progress figures, milestone table, burndown and spend charts).
+- **Renovator portfolio report.** The **Reports** item in the navigation opens `/reports`: status summary, KPIs, size cohorts (projects grouped by area), and outliers against the cohort baseline. The status and date-range filters are reflected in the URL (`status`, `from`, `to`), so a filtered view can be reloaded or bookmarked.
+
+Reports never create, change or delete data. Archived projects are left out of the portfolio report unless the Archived status is selected, and projects flagged "Exclude from reporting" are omitted from every portfolio figure (their own project report still works).
+
+**Kill switch.** To turn reporting off, set both flags to exactly `false`:
+
+- `REPORTS_ENABLED=false` for the backend (the `/api/reports/*` endpoints return `404`).
+- `VITE_REPORTS_ENABLED=false` for the frontend (the nav item, expand icon and `/reports` route disappear). This is a build-time value, so rebuild or restart the dev server after changing it.
+
+Any other value, including leaving the variables unset, keeps reporting enabled.
+
 ## Sentry Configuration
 
 To enable error tracking:
