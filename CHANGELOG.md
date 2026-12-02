@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- **Project report** modal, opened from the Quick Stats expand icon on the
+  project page. It shows a header with variance and budget health, milestone and
+  cost-weighted progress side by side, a milestone table (with an always-on
+  "Unassigned" row and date-based overdue), budget and time burndown charts (time
+  burndown toggles between task count and value), and spend donuts by milestone
+  and by budget category. Blocks degrade individually when data is missing.
+- **Portfolio report** page at `/reports` (new "Reports" nav entry): filter by
+  status and date range (kept in the URL, so views are bookmarkable), KPI row,
+  status summary, size-vs-cost bubble chart with a list of projects that have no
+  area, size-cohort comparison (raw and per sq.m., completed-only baseline) with
+  per-project deviation and outlier flags, and distinct empty states.
+- Optional **area (sq.m.)** on projects, editable in the project create/edit
+  form, and optional **expense date** on budget items, editable in the budget
+  item form.
+- `exclude_from_reporting` flag on projects to opt a project out of portfolio
+  analytics.
+- Read-only, owner-scoped endpoints `GET /api/reports/projects/:projectId` and
+  `GET /api/reports/portfolio`, plus milestone progress and timeline endpoints.
+- Report UI is available in English and Ukrainian; tests guard translation
+  parity and hardcoded strings.
+- Local demo seed for `roman@renovator.com` with five full projects.
+- Database migrations for `area_sqm`, `expense_date` and
+  `exclude_from_reporting`.
+
+### Changed
+
+- Report views stack to one column below the `lg` breakpoint and wide tables
+  scroll in place.
+- `Modal` supports a larger report size.
+
+### Configuration
+
+- Reporting is enabled by default. Set `REPORTS_ENABLED=false` (backend; the
+  `/api/reports/*` endpoints return `404`) and `VITE_REPORTS_ENABLED=false`
+  (frontend, build-time; hides the nav item, expand icon and `/reports` route)
+  to turn it off.
+
 ## [1.1.0] - 2026-11-05
 
 ### Added
@@ -48,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial tagged release.
 
-[Unreleased]: ../../compare/v1.1...HEAD
+[Unreleased]: ../../compare/v1.2...HEAD
+[1.2.0]: ../../compare/v1.1...v1.2
 [1.1.0]: ../../compare/v1.0...v1.1
 [1.0.0]: ../../releases/tag/v1.0
