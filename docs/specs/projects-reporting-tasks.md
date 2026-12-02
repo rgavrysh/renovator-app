@@ -1072,7 +1072,7 @@ The core of the plan. Every task here adds a **pure module with no TypeORM impor
   - **Non-breaking note:** A new test file plus translation additions. Scoping to `reports.*` keeps the guardrail from failing on pre-existing drift elsewhere in the locale files.
   - **Out of scope:** Repo-wide i18n parity, which would need its own remediation task.
 
-- [ ] **T48. Responsive layout pass for report surfaces**
+- [x] **T48. Responsive layout pass for report surfaces** — maintainer visual sign-off at 1440px and 390px confirmed (2026-12-02).
   - **Spec reference:** §6 X-6; decision D6
   - **Depends on:** T37, T46
   - **⚠️ No browser checks in this task (D6).** The agent does **not** screenshot, run a browser, or visually verify anything. It makes the responsive classes correct and consistent by code review, asserts what jsdom can assert, and then hands off. **Visual sign-off at 1440px and 390px is performed manually by the maintainer.** Leave the checkbox unmarked until that sign-off happens.
