@@ -12,6 +12,7 @@ import {
   getResourceStatusVariant,
   getBudgetCategoryVariant,
 } from './statusColors';
+import { STATUS_VARIANT_CHART_COLORS, getProjectStatusChartColor } from './statusColors';
 
 describe('statusColors — U1.5 consolidated status maps', () => {
   describe('task status', () => {
@@ -149,6 +150,37 @@ describe('statusColors — U1.5 consolidated status maps', () => {
 
     it('falls back to default for an unknown category', () => {
       expect(getBudgetCategoryVariant('nonexistent')).toBe('default');
+    });
+  });
+
+  describe('project status chart colour', () => {
+    it('maps every project status to the hex of its badge variant token', () => {
+      expect(getProjectStatusChartColor('planning')).toBe('#3b82f6'); // info.500
+      expect(getProjectStatusChartColor('active')).toBe('#22c55e'); // success.500
+      expect(getProjectStatusChartColor('on_hold')).toBe('#eab308'); // warning.500
+      expect(getProjectStatusChartColor('completed')).toBe('#737373'); // gray.500
+    });
+
+    it('lets archived share the completed colour, as their badges do', () => {
+      expect(getProjectStatusChartColor('archived')).toBe(getProjectStatusChartColor('completed'));
+    });
+
+    it('falls back to the default variant colour for an unknown status', () => {
+      expect(getProjectStatusChartColor('nonexistent')).toBe(STATUS_VARIANT_CHART_COLORS.default);
+    });
+
+    it('is derived from the project status variant', () => {
+      for (const status of ['planning', 'active', 'on_hold', 'completed', 'archived']) {
+        expect(getProjectStatusChartColor(status)).toBe(
+          STATUS_VARIANT_CHART_COLORS[getProjectStatusVariant(status)],
+        );
+      }
+    });
+
+    it('gives every badge variant a hex colour', () => {
+      for (const color of Object.values(STATUS_VARIANT_CHART_COLORS)) {
+        expect(color).toMatch(/^#[0-9a-f]{6}$/);
+      }
     });
   });
 });

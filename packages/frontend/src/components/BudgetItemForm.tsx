@@ -14,6 +14,7 @@ export interface BudgetItemFormData {
   customCategory: string;
   milestoneId: string;
   actualCost: string;
+  expenseDate: string;
   notes: string;
 }
 
@@ -36,6 +37,7 @@ interface BudgetItemFormProps {
     customCategory?: string;
     milestoneId?: string;
     actualCost: number;
+    expenseDate?: string | null;
     notes?: string;
   };
 }
@@ -55,6 +57,7 @@ export const BudgetItemForm: React.FC<BudgetItemFormProps> = ({
     customCategory: '',
     milestoneId: '',
     actualCost: '0',
+    expenseDate: '',
     notes: '',
   });
 
@@ -65,6 +68,8 @@ export const BudgetItemForm: React.FC<BudgetItemFormProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const isEditMode = !!budgetItem;
+  // The API ignores an omitted key, so clearing a stored date must be sent as null.
+  const hadExpenseDate = !!budgetItem?.expenseDate;
 
   useEffect(() => {
     if (isOpen && projectId) {
@@ -81,6 +86,8 @@ export const BudgetItemForm: React.FC<BudgetItemFormProps> = ({
         customCategory: budgetItem.customCategory || '',
         milestoneId: budgetItem.milestoneId || '',
         actualCost: budgetItem.actualCost.toString(),
+        // Date inputs need YYYY-MM-DD; tolerate a full ISO timestamp
+        expenseDate: budgetItem.expenseDate ? budgetItem.expenseDate.slice(0, 10) : '',
         notes: budgetItem.notes || '',
       });
     } else {
@@ -90,6 +97,7 @@ export const BudgetItemForm: React.FC<BudgetItemFormProps> = ({
         customCategory: '',
         milestoneId: '',
         actualCost: '0',
+        expenseDate: '',
         notes: '',
       });
     }
@@ -166,6 +174,7 @@ export const BudgetItemForm: React.FC<BudgetItemFormProps> = ({
         customCategory: formData.category === BudgetCategory.OTHER ? formData.customCategory.trim() || undefined : undefined,
         milestoneId: formData.milestoneId || undefined,
         actualCost: parseFloat(formData.actualCost),
+        expenseDate: formData.expenseDate || (isEditMode && hadExpenseDate ? null : undefined),
         notes: formData.notes.trim() || undefined,
       };
 
@@ -282,6 +291,17 @@ export const BudgetItemForm: React.FC<BudgetItemFormProps> = ({
             placeholder="0.00"
             fullWidth
             required
+          />
+
+          <Input
+            label={t('budgetItemForm.expenseDate')}
+            name="expenseDate"
+            type="date"
+            value={formData.expenseDate}
+            onChange={handleChange}
+            error={errors.expenseDate}
+            helperText={t('budgetItemForm.expenseDateHelp')}
+            fullWidth
           />
 
           <Textarea

@@ -6,7 +6,7 @@ export interface ModalProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'report';
   showCloseButton?: boolean;
 }
 
@@ -43,6 +43,7 @@ export const Modal: React.FC<ModalProps> = ({
     md: 'max-w-lg',
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
+    report: 'max-w-7xl', // 1280px: full-screen report modals (fits the 1440px target)
   };
   
   return (

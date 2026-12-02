@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
+import type { RouteObject } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import config from './config';
 import { AppShell, RouteHandle } from './components/layout/AppShell';
 import { ComponentShowcase } from './pages/ComponentShowcase';
 import { Login } from './pages/Login';
@@ -9,6 +11,7 @@ import { ProjectForm } from './pages/ProjectForm';
 import { ProjectDetail } from './pages/ProjectDetail';
 import { WorkItemsLibrary } from './pages/WorkItemsLibrary';
 import { SuppliersPage } from './pages/SuppliersPage';
+import { PortfolioReport } from './pages/PortfolioReport';
 import { GoogleDriveCallback } from './pages/GoogleDriveCallback';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
@@ -26,6 +29,19 @@ const NotFound = () => {
 
 const dashboardCrumb: RouteHandle = { crumbKey: 'nav.projects' };
 const projectsParent = { crumbKey: 'nav.projects', path: '/dashboard' };
+
+// The router is a module-level object, so the reports flag is read once at
+// module load. With the flag off the route is simply not registered and
+// `/reports` falls through to NotFound, exactly as before the feature existed.
+const reportsRoutes: RouteObject[] = config.reports.enabled
+  ? [
+      {
+        path: 'reports',
+        element: <PortfolioReport />,
+        handle: { crumbKey: 'nav.reports' } satisfies RouteHandle,
+      },
+    ]
+  : [];
 
 export const router = createBrowserRouter([
   {
@@ -82,6 +98,7 @@ export const router = createBrowserRouter([
         element: <SuppliersPage />,
         handle: { crumbKey: 'nav.suppliers' } satisfies RouteHandle,
       },
+      ...reportsRoutes,
       {
         path: 'components',
         element: <ComponentShowcase />,

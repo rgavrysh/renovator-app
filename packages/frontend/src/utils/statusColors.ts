@@ -90,6 +90,32 @@ export const PROJECT_STATUS_VARIANTS = {
 export const getProjectStatusVariant = (status: string): StatusVariant =>
   lookup(PROJECT_STATUS_VARIANTS, status);
 
+/**
+ * Chart fill for each Badge variant: the 500 shade of the matching Tailwind
+ * token in `tailwind.config.js` (`purple`/`orange` are Tailwind's defaults).
+ * SVG chart fills need a literal colour, not a class name, so a chart keeps
+ * the same hue as the badge for the same status. Keep in step with the tokens.
+ */
+export const STATUS_VARIANT_CHART_COLORS: Record<StatusVariant, string> = {
+  default: '#737373', // gray.500
+  primary: '#5b60f2', // primary.500
+  success: '#22c55e', // success.500
+  warning: '#eab308', // warning.500
+  danger: '#ef4444', // danger.500
+  info: '#3b82f6', // info.500
+  purple: '#a855f7', // purple-500
+  orange: '#f97316', // orange-500
+};
+
+/**
+ * Chart fill for a project status, derived from `getProjectStatusVariant` so
+ * it can never disagree with the status badge. `completed` and `archived` both
+ * resolve to the `default` variant and therefore share its gray, as they do as
+ * badges.
+ */
+export const getProjectStatusChartColor = (status: string): string =>
+  STATUS_VARIANT_CHART_COLORS[getProjectStatusVariant(status)];
+
 /** `StatusIcon` glyph for a project (U3.2). */
 export const PROJECT_STATUS_ICON_KIND: Record<string, StatusIconKind> = {
   planning: 'not-started',

@@ -31,6 +31,7 @@ export interface CreateBudgetItemInput {
   category: BudgetCategory;
   customCategory?: string;
   actualCost?: number;
+  expenseDate?: Date | null;
   notes?: string;
   milestoneId?: string;
 }
@@ -40,8 +41,16 @@ export interface UpdateBudgetItemInput {
   category?: BudgetCategory;
   customCategory?: string | null;
   actualCost?: number;
+  expenseDate?: Date | null;
   notes?: string;
   milestoneId?: string | null;
+}
+
+/** An expense date, when supplied as a Date, must be a real date. */
+function assertValidExpenseDate(value: Date | null | undefined): void {
+  if (value instanceof Date && isNaN(value.getTime())) {
+    throw new Error('Invalid expense date');
+  }
 }
 
 export interface BudgetAlert {
@@ -155,6 +164,8 @@ export class BudgetService {
       throw new Error('Invalid milestone ID');
     }
 
+    assertValidExpenseDate(data.expenseDate);
+
     const budgetItem = this.budgetItemRepository.create({
       budgetId,
       milestoneId: data.milestoneId || undefined,
@@ -162,6 +173,7 @@ export class BudgetService {
       category: data.category,
       customCategory: data.category === BudgetCategory.OTHER ? (data.customCategory || undefined) : undefined,
       actualCost: data.actualCost ?? 0,
+      expenseDate: data.expenseDate ?? undefined,
       notes: data.notes,
     });
 
@@ -188,6 +200,8 @@ export class BudgetService {
     if (!budgetItem) {
       throw new Error('Budget item not found');
     }
+
+    assertValidExpenseDate(data.expenseDate);
 
     if (data.milestoneId !== undefined) {
       if (data.milestoneId === null || data.milestoneId === '') {

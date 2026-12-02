@@ -44,6 +44,12 @@ export class Project {
   @Column({ type: 'text', nullable: true })
   description?: string;
 
+  @Column({ name: 'area_sqm', type: 'decimal', precision: 10, scale: 2, nullable: true })
+  areaSqm?: number;
+
+  @Column({ name: 'exclude_from_reporting', type: 'boolean', default: false })
+  excludeFromReporting: boolean;
+
   @Column({ name: 'start_date', type: 'date' })
   startDate: Date;
 

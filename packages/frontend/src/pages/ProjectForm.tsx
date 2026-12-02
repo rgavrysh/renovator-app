@@ -16,6 +16,7 @@ interface ProjectFormData {
   clientEmail: string;
   clientPhone: string;
   description: string;
+  areaSqm: string;
   startDate: string;
   estimatedEndDate: string;
   status: string;
@@ -26,6 +27,7 @@ interface FormErrors {
   clientName?: string;
   clientEmail?: string;
   clientPhone?: string;
+  areaSqm?: string;
   startDate?: string;
   estimatedEndDate?: string;
 }
@@ -49,10 +51,15 @@ export const ProjectForm: React.FC = () => {
     clientEmail: '',
     clientPhone: '',
     description: '',
+    areaSqm: '',
     startDate: '',
     estimatedEndDate: '',
     status: 'planning',
   });
+
+  // Whether the loaded project already had an area. The API ignores an omitted
+  // key, so clearing a stored area must be sent explicitly as null.
+  const [hadArea, setHadArea] = useState(false);
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -76,10 +83,13 @@ export const ProjectForm: React.FC = () => {
         clientEmail: project.clientEmail || '',
         clientPhone: project.clientPhone || '',
         description: project.description || '',
+        // The API serializes decimals as strings (e.g. "85.50")
+        areaSqm: project.areaSqm != null ? String(Number(project.areaSqm)) : '',
         startDate: project.startDate.split('T')[0],
         estimatedEndDate: project.estimatedEndDate.split('T')[0],
         status: project.status,
       });
+      setHadArea(project.areaSqm != null);
     } catch (err) {
       console.error('Error loading project:', err);
       setSubmitError('Failed to load project. Please try again.');
@@ -125,6 +135,15 @@ export const ProjectForm: React.FC = () => {
       newErrors.clientEmail = t('projectForm.validation.invalidEmail');
     }
 
+    // Area validation (if provided): a finite number greater than 0
+    const areaInput = formData.areaSqm.trim();
+    if (areaInput) {
+      const area = Number(areaInput);
+      if (!Number.isFinite(area) || area <= 0) {
+        newErrors.areaSqm = t('projectForm.validation.areaSqm');
+      }
+    }
+
     // Date validation
     if (formData.startDate && formData.estimatedEndDate) {
       const startDate = new Date(formData.startDate);
@@ -161,12 +180,21 @@ export const ProjectForm: React.FC = () => {
     try {
       setIsLoading(true);
 
+      const areaInput = formData.areaSqm.trim();
+      let areaSqm: number | null | undefined;
+      if (areaInput) {
+        areaSqm = Number(areaInput);
+      } else if (isEditMode && hadArea) {
+        areaSqm = null; // explicit clear
+      }
+
       const payload = {
         name: formData.name.trim(),
         clientName: formData.clientName.trim(),
         clientEmail: formData.clientEmail.trim() || undefined,
         clientPhone: formData.clientPhone.trim() || undefined,
         description: formData.description.trim() || undefined,
+        areaSqm,
         startDate: formData.startDate,
         estimatedEndDate: formData.estimatedEndDate,
         status: formData.status,
@@ -250,6 +278,18 @@ export const ProjectForm: React.FC = () => {
                     onChange={handleChange}
                     placeholder={t('projectForm.descriptionPlaceholder')}
                     rows={4}
+                    fullWidth
+                  />
+
+                  <Input
+                    label={t('projectForm.areaSqm')}
+                    name="areaSqm"
+                    type="number"
+                    step="0.01"
+                    value={formData.areaSqm}
+                    onChange={handleChange}
+                    error={errors.areaSqm}
+                    helperText={t('projectForm.areaSqmHelp')}
                     fullWidth
                   />
 

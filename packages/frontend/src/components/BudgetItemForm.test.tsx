@@ -243,6 +243,109 @@ describe('BudgetItemForm', () => {
     });
   });
 
+  describe('Expense date (expenseDate)', () => {
+    const renderCreate = () =>
+      render(
+        <BudgetItemForm
+          isOpen={true}
+          onClose={mockOnClose}
+          onSuccess={mockOnSuccess}
+          budgetId={budgetId}
+          projectId="project-123"
+        />
+      );
+
+    const renderEdit = (expenseDate?: string | null) =>
+      render(
+        <BudgetItemForm
+          isOpen={true}
+          onClose={mockOnClose}
+          onSuccess={mockOnSuccess}
+          budgetId={budgetId}
+          projectId="project-123"
+          budgetItem={{
+            id: 'item-123',
+            name: 'Existing Item',
+            category: BudgetCategory.LABOR,
+            actualCost: 2800,
+            expenseDate,
+          }}
+        />
+      );
+
+    it('renders the expense date field with help text about the creation-date fallback', () => {
+      renderCreate();
+
+      expect(screen.getByLabelText(/expense date/i)).toHaveAttribute('type', 'date');
+      expect(screen.getByText(/reports use the date this item was created/i)).toBeInTheDocument();
+    });
+
+    it('submits expenseDate when provided', async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ id: 'item-123' });
+      renderCreate();
+
+      fireEvent.change(screen.getByLabelText(/item name/i), { target: { value: 'Lumber' } });
+      fireEvent.change(screen.getByLabelText(/expense date/i), {
+        target: { value: '2024-05-10' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+
+      await waitFor(() => {
+        expect(apiClient.post).toHaveBeenCalledTimes(1);
+      });
+      const [url, payload] = vi.mocked(apiClient.post).mock.calls[0] as [string, any];
+      expect(url).toBe(`/api/budgets/${budgetId}/items`);
+      expect(payload.expenseDate).toBe('2024-05-10');
+    });
+
+    it('omits expenseDate when left blank', async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ id: 'item-123' });
+      renderCreate();
+
+      fireEvent.change(screen.getByLabelText(/item name/i), { target: { value: 'Lumber' } });
+      fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+
+      await waitFor(() => {
+        expect(apiClient.post).toHaveBeenCalledTimes(1);
+      });
+      const payload = vi.mocked(apiClient.post).mock.calls[0][1] as any;
+      expect(payload.expenseDate).toBeUndefined();
+    });
+
+    it('pre-populates expenseDate from the item being edited', () => {
+      renderEdit('2024-05-10');
+
+      expect(screen.getByLabelText(/expense date/i)).toHaveValue('2024-05-10');
+    });
+
+    it('sends null to clear a previously set expense date', async () => {
+      vi.mocked(apiClient.put).mockResolvedValueOnce({ id: 'item-123' });
+      renderEdit('2024-05-10');
+
+      fireEvent.change(screen.getByLabelText(/expense date/i), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /update item/i }));
+
+      await waitFor(() => {
+        expect(apiClient.put).toHaveBeenCalledTimes(1);
+      });
+      const payload = vi.mocked(apiClient.put).mock.calls[0][1] as any;
+      expect(payload.expenseDate).toBeNull();
+    });
+
+    it('omits expenseDate on edit when the item never had one and it is left blank', async () => {
+      vi.mocked(apiClient.put).mockResolvedValueOnce({ id: 'item-123' });
+      renderEdit(null);
+
+      fireEvent.click(screen.getByRole('button', { name: /update item/i }));
+
+      await waitFor(() => {
+        expect(apiClient.put).toHaveBeenCalledTimes(1);
+      });
+      const payload = vi.mocked(apiClient.put).mock.calls[0][1] as any;
+      expect(payload.expenseDate).toBeUndefined();
+    });
+  });
+
   describe('Category Selection', () => {
     it('displays all budget categories', () => {
       render(

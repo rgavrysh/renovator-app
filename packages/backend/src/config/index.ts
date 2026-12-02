@@ -39,6 +39,15 @@ interface Config {
     secret: string;
     storagePath: string;
   };
+  /**
+   * Plain config flag (not Unleash) gating the reporting endpoints.
+   * Enabled by default. Kill switch: set REPORTS_ENABLED to exactly the string "false"
+   * to disable (the router is then not mounted and /api/reports/* returns 404). Every
+   * other value, including unset, empty, "FALSE", "0" and "off", leaves reports enabled.
+   */
+  reports: {
+    enabled: boolean;
+  };
 }
 
 const config: Config = {
@@ -77,6 +86,9 @@ const config: Config = {
     baseUrl: process.env.FILE_STORAGE_BASE_URL || 'http://localhost:4000/files',
     secret: process.env.FILE_STORAGE_SECRET || 'default-secret-change-in-production',
     storagePath: process.env.FILE_STORAGE_PATH || './uploads',
+  },
+  reports: {
+    enabled: process.env.REPORTS_ENABLED !== 'false',
   },
 };
 

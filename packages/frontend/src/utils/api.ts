@@ -5,6 +5,24 @@ interface RequestOptions extends RequestInit {
   skipAuth?: boolean;
 }
 
+/**
+ * Error thrown for any non-OK HTTP response. Extends `Error` with the same
+ * message as before, so existing `catch (e) { e.message }` code is unaffected;
+ * callers that need to branch on the HTTP status (e.g. 404) can use
+ * `instanceof ApiError` and read `status`.
+ */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    // Keep `instanceof ApiError` reliable when targeting older runtimes.
+    Object.setPrototypeOf(this, ApiError.prototype);
+  }
+}
+
 class ApiClient {
   private baseUrl: string;
 
@@ -93,7 +111,10 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(error.error || `Request failed with status ${response.status}`);
+      throw new ApiError(
+        error.error || `Request failed with status ${response.status}`,
+        response.status
+      );
     }
 
     // Handle 204 No Content responses (e.g., from DELETE operations)

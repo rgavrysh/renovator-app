@@ -14,6 +14,7 @@ import documentRoutes from './routes/documents';
 import photoRoutes from './routes/photos';
 import resourceRoutes from './routes/resources';
 import googleRoutes from './routes/google';
+import reportRoutes from './routes/reports';
 
 // Initialize Sentry
 initSentry();
@@ -67,6 +68,9 @@ app.use('/api/projects', photoRoutes);
 app.use('/api', photoRoutes); // For /api/photos routes
 app.use('/api', resourceRoutes); // For /api/resources and /api/suppliers routes
 app.use('/api/google', googleRoutes); // Google Drive OAuth routes
+if (config.reports.enabled) {
+  app.use('/api/reports', reportRoutes); // Reporting endpoints (disabled unless REPORTS_ENABLED=true)
+}
 
 // Sentry error handler must be before any other error middleware
 app.use(Sentry.Handlers.errorHandler());

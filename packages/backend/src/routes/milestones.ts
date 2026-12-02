@@ -93,6 +93,54 @@ router.get('/:projectId/milestones', authenticate, async (req: Request, res: Res
 });
 
 /**
+ * GET /api/projects/:projectId/timeline
+ * Milestone timeline for a project (read-only, DM-5)
+ */
+router.get('/:projectId/timeline', authenticate, async (req: Request, res: Response) => {
+  try {
+    const { projectId } = req.params;
+
+    // Verify project exists and user owns it
+    try {
+      await projectService.getProject(projectId, req.userId!);
+    } catch (error) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+
+    const timeline = await milestoneService.getTimeline(projectId);
+    res.json(timeline);
+  } catch (error) {
+    console.error('Error getting milestone timeline:', error);
+    res.status(500).json({ error: 'Failed to get milestone timeline' });
+  }
+});
+
+/**
+ * GET /api/projects/:projectId/progress
+ * Milestone-count progress percentage for a project (read-only, DM-5)
+ */
+router.get('/:projectId/progress', authenticate, async (req: Request, res: Response) => {
+  try {
+    const { projectId } = req.params;
+
+    // Verify project exists and user owns it
+    try {
+      await projectService.getProject(projectId, req.userId!);
+    } catch (error) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+
+    const progressPercentage = await milestoneService.calculateProgress(projectId);
+    res.json({ progressPercentage });
+  } catch (error) {
+    console.error('Error calculating milestone progress:', error);
+    res.status(500).json({ error: 'Failed to calculate milestone progress' });
+  }
+});
+
+/**
  * PUT /api/milestones/:id
  * Update a milestone
  */

@@ -45,6 +45,21 @@ const renderWithRouter = (initialRoute = '/projects/new') => {
   );
 };
 
+// Mirrors the real routes in router.tsx (`projects/new`, `projects/:id/edit`).
+// `renderWithRouter` above mounts `/projects/:id` only, so `/projects/new` is
+// treated as id="new" (edit mode).
+const renderAtRealRoutes = (initialRoute: string) => {
+  return render(
+    <MemoryRouter initialEntries={[initialRoute]}>
+      <Routes>
+        <Route path="/projects/new" element={<ProjectForm />} />
+        <Route path="/projects/:id/edit" element={<ProjectForm />} />
+        <Route path="/dashboard" element={<div>Dashboard</div>} />
+      </Routes>
+    </MemoryRouter>
+  );
+};
+
 describe('ProjectForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -145,6 +160,82 @@ describe('ProjectForm', () => {
     });
   });
 
+  describe('Area (areaSqm)', () => {
+    const fillRequired = () => {
+      fireEvent.change(screen.getByLabelText(/Project Name/i), {
+        target: { value: 'Test Project' },
+      });
+      fireEvent.change(screen.getByLabelText(/Client Name/i), {
+        target: { value: 'Test Client' },
+      });
+      fireEvent.change(screen.getByLabelText(/Start Date/i), {
+        target: { value: '2024-01-01' },
+      });
+      fireEvent.change(screen.getByLabelText(/Estimated End Date/i), {
+        target: { value: '2024-03-31' },
+      });
+    };
+
+    it('submits areaSqm when provided', async () => {
+      const mockPost = vi.fn().mockResolvedValue({ id: 'project-1' });
+      (apiModule.apiClient.post as any) = mockPost;
+
+      renderAtRealRoutes('/projects/new');
+      fillRequired();
+      fireEvent.change(screen.getByLabelText(/Area/i), { target: { value: '85.5' } });
+      fireEvent.click(screen.getByRole('button', { name: /Create Project/i }));
+
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPost.mock.calls[0][1].areaSqm).toBe(85.5);
+    });
+
+    it('omits areaSqm when left blank', async () => {
+      const mockPost = vi.fn().mockResolvedValue({ id: 'project-1' });
+      (apiModule.apiClient.post as any) = mockPost;
+
+      renderAtRealRoutes('/projects/new');
+      fillRequired();
+      fireEvent.click(screen.getByRole('button', { name: /Create Project/i }));
+
+      await waitFor(() => {
+        expect(mockPost).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPost.mock.calls[0][1].areaSqm).toBeUndefined();
+    });
+
+    it('shows a validation error for a negative area', async () => {
+      const mockPost = vi.fn().mockResolvedValue({ id: 'project-1' });
+      (apiModule.apiClient.post as any) = mockPost;
+
+      renderAtRealRoutes('/projects/new');
+      fillRequired();
+      fireEvent.change(screen.getByLabelText(/Area/i), { target: { value: '-5' } });
+      fireEvent.click(screen.getByRole('button', { name: /Create Project/i }));
+
+      expect(
+        await screen.findByText('Area must be a number greater than 0')
+      ).toBeInTheDocument();
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('shows a validation error for a zero area', async () => {
+      const mockPost = vi.fn().mockResolvedValue({ id: 'project-1' });
+      (apiModule.apiClient.post as any) = mockPost;
+
+      renderAtRealRoutes('/projects/new');
+      fillRequired();
+      fireEvent.change(screen.getByLabelText(/Area/i), { target: { value: '0' } });
+      fireEvent.click(screen.getByRole('button', { name: /Create Project/i }));
+
+      expect(
+        await screen.findByText('Area must be a number greater than 0')
+      ).toBeInTheDocument();
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Edit Mode', () => {
     const mockProject = {
       id: 'project-1',
@@ -209,6 +300,78 @@ describe('ProjectForm', () => {
           status: 'active',
         });
       });
+    });
+  });
+
+  describe('Edit Mode — area (areaSqm)', () => {
+    const projectWithArea = {
+      id: 'project-1',
+      name: 'Existing Project',
+      clientName: 'Existing Client',
+      areaSqm: '85.50', // the API serializes decimals as strings
+      startDate: '2024-01-01T00:00:00.000Z',
+      estimatedEndDate: '2024-06-30T00:00:00.000Z',
+      status: 'active',
+    };
+
+    it('pre-populates areaSqm from the loaded project', async () => {
+      (apiModule.apiClient.get as any) = vi.fn().mockResolvedValue(projectWithArea);
+
+      renderAtRealRoutes('/projects/project-1/edit');
+
+      expect(await screen.findByDisplayValue('85.5')).toBeInTheDocument();
+    });
+
+    it('sends the edited areaSqm as a number', async () => {
+      (apiModule.apiClient.get as any) = vi.fn().mockResolvedValue(projectWithArea);
+      const mockPut = vi.fn().mockResolvedValue({});
+      (apiModule.apiClient.put as any) = mockPut;
+
+      renderAtRealRoutes('/projects/project-1/edit');
+      await screen.findByDisplayValue('85.5');
+
+      fireEvent.change(screen.getByLabelText(/Area/i), { target: { value: '90' } });
+      fireEvent.click(screen.getByRole('button', { name: /Update Project/i }));
+
+      await waitFor(() => {
+        expect(mockPut).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPut.mock.calls[0][1].areaSqm).toBe(90);
+    });
+
+    it('sends null to clear a previously set area', async () => {
+      (apiModule.apiClient.get as any) = vi.fn().mockResolvedValue(projectWithArea);
+      const mockPut = vi.fn().mockResolvedValue({});
+      (apiModule.apiClient.put as any) = mockPut;
+
+      renderAtRealRoutes('/projects/project-1/edit');
+      await screen.findByDisplayValue('85.5');
+
+      fireEvent.change(screen.getByLabelText(/Area/i), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /Update Project/i }));
+
+      await waitFor(() => {
+        expect(mockPut).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPut.mock.calls[0][1].areaSqm).toBeNull();
+    });
+
+    it('omits areaSqm when the project never had one and it is left blank', async () => {
+      (apiModule.apiClient.get as any) = vi
+        .fn()
+        .mockResolvedValue({ ...projectWithArea, areaSqm: null });
+      const mockPut = vi.fn().mockResolvedValue({});
+      (apiModule.apiClient.put as any) = mockPut;
+
+      renderAtRealRoutes('/projects/project-1/edit');
+      await screen.findByDisplayValue('Existing Project');
+
+      fireEvent.click(screen.getByRole('button', { name: /Update Project/i }));
+
+      await waitFor(() => {
+        expect(mockPut).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPut.mock.calls[0][1].areaSqm).toBeUndefined();
     });
   });
 

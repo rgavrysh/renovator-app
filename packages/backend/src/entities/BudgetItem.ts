@@ -47,6 +47,9 @@ export class BudgetItem {
   @Column({ name: 'actual_cost', type: 'decimal', precision: 12, scale: 2, default: 0 })
   actualCost: number;
 
+  @Column({ name: 'expense_date', type: 'date', nullable: true })
+  expenseDate?: Date;
+
   @Column({ type: 'text', nullable: true })
   notes?: string;
 

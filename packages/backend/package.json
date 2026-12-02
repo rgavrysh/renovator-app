@@ -11,7 +11,8 @@
     "migration:generate": "npm run typeorm -- migration:generate -d src/config/database.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/config/database.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/config/database.ts",
-    "seed": "tsx src/migrations/seeds/run-seed.ts"
+    "seed": "tsx src/migrations/seeds/run-seed.ts",
+    "seed:roman-demo": "tsx src/migrations/seeds/run-seed-roman-demo.ts"
   },
   "dependencies": {
     "@sentry/node": "^7.99.0",

@@ -47,6 +47,7 @@
     "projects": "Projects",
     "workCatalog": "Work catalog",
     "suppliers": "Suppliers",
+    "reports": "Reports",
     "components": "Components",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -150,6 +151,7 @@
     "removeBudgetConfirm": "Are you sure you want to remove the entire budget? All budget items will be deleted. This action cannot be undone.",
     "budgetItems": "Budget Items",
     "quickStats": "Quick Stats",
+    "expandQuickStats": "Open project report",
     "milestones": "Milestones",
     "budgetExportSuccess": "Budget exported successfully!",
     "deleteBudgetItemConfirm": "Are you sure you want to delete \"{{name}}\" from the budget?",
@@ -169,6 +171,8 @@
     "projectName": "Project Name",
     "projectNamePlaceholder": "e.g., Kitchen Renovation",
     "descriptionPlaceholder": "Brief description of the project...",
+    "areaSqm": "Area (m²)",
+    "areaSqmHelp": "Optional. Used to compare projects by size in reports.",
     "clientInformation": "Client Information",
     "clientName": "Client Name",
     "clientNamePlaceholder": "e.g., John Smith",
@@ -187,6 +191,7 @@
       "startDateRequired": "Start date is required",
       "endDateRequired": "Estimated end date is required",
       "invalidEmail": "Please enter a valid email address",
+      "areaSqm": "Area must be a number greater than 0",
       "endDateAfterStart": "End date must be after start date"
     }
   },
@@ -321,6 +326,8 @@
     "milestone": "Milestone",
     "noMilestone": "No Milestone",
     "actualCost": "Cost",
+    "expenseDate": "Expense Date",
+    "expenseDateHelp": "Optional. If left blank, reports use the date this item was created.",
     "notesPlaceholder": "Add any additional notes...",
     "addButton": "Add Item",
     "updateButton": "Update Item",
@@ -605,6 +612,313 @@
     "validation": {
       "nameRequired": "Supplier name is required",
       "invalidEmail": "Please enter a valid email address"
+    }
+  },
+  "reports": {
+    "charts": {
+      "line": {
+        "ariaLabel": "Line chart",
+        "empty": "No data to chart yet.",
+        "today": "Today"
+      },
+      "donut": {
+        "ariaLabel": "Donut chart",
+        "empty": "No spend to chart yet."
+      },
+      "bubble": {
+        "ariaLabel": "Project size and cost chart",
+        "empty": "No projects with an area to chart yet.",
+        "xAxis": "Area (sq.m.)",
+        "yAxis": "Total actual cost",
+        "areaValue": "{{value}} sq.m.",
+        "durationValue_one": "{{count}} day",
+        "durationValue_other": "{{count}} days",
+        "tooltip": {
+          "client": "Client",
+          "area": "Area",
+          "cost": "Total actual cost",
+          "duration": "Duration",
+          "status": "Status",
+          "noClient": "No client",
+          "notAvailable": "Not available"
+        }
+      }
+    },
+    "portfolio": {
+      "title": "Portfolio report",
+      "loading": "Loading portfolio report…",
+      "error": {
+        "title": "Couldn't load the portfolio report",
+        "message": "Something went wrong while loading the report. Please try again.",
+        "retry": "Try again"
+      },
+      "panels": {
+        "filters": "Filters",
+        "statusSummary": "Status summary",
+        "kpis": "Key figures",
+        "bubble": "Project size and cost",
+        "cohorts": "Cohort analysis",
+        "outliers": "Outliers"
+      },
+      "filters": {
+        "statusLegend": "Status",
+        "rangeLegend": "Date range",
+        "from": "From",
+        "to": "To",
+        "archivedExcluded": "Excluded by default",
+        "rangeDefault": "Trailing 12 months: {{from}} – {{to}}.",
+        "rangeApplied": "Showing {{from}} – {{to}}.",
+        "overlapHint": "Projects active at any point in this range are included.",
+        "invalidRange": "Enter a valid range. The end date can't be before the start date."
+      },
+      "statusSummary": {
+        "hint": "Select a count to show only that status. Value is the total actual cost of the projects in each status.",
+        "totalValue": "Total value",
+        "narrowTo": "Show only {{status}} projects ({{count}})",
+        "empty": "No statuses to show for the current filters."
+      },
+      "kpis": {
+        "hint": "Figures for the projects that match the current filters.",
+        "activeProjects": "Active projects",
+        "activeProjectsBasis": "Projects with the Active status.",
+        "totalActualCost": "Total actual cost",
+        "totalActualCostBasis": "Actual cost across all projects in the filters, including unassigned cost.",
+        "averageCostPerSqm": "Average cost per sq.m.",
+        "averageCostPerSqmBasis": "Completed projects with an area recorded.",
+        "averageCostPerSqmEmpty": "No completed project has an area recorded yet, so there is nothing to average. Add an area to a completed project to see this figure.",
+        "onTimeRate": "On-time completion rate",
+        "onTimeRateDefinition": "Share of completed projects whose actual end date is on or before the estimated end date. Not an average schedule variance.",
+        "onTimeRateEmpty": "No completed project with an actual end date matches the filters, so no rate can be calculated."
+      },
+      "bubble": {
+        "hint": "Each bubble is a project: further right is a larger area, higher and bigger is a higher total actual cost, and colour shows status. Select a bubble to open the project.",
+        "withoutAreaTitle_one": "{{count}} project has no area recorded",
+        "withoutAreaTitle_other": "{{count}} projects have no area recorded",
+        "withoutAreaPrompt": "These projects are not on the chart because they have no area. Open a project and add its area to include it.",
+        "noClient": "No client"
+      },
+      "cohorts": {
+        "bandsHint": "Projects are grouped by recorded area: under {{small}} sq.m., {{small}}–{{medium}} sq.m. (inclusive) and over {{medium}} sq.m. Raw totals and per-sq.m. values are shown side by side.",
+        "baseline": "Averages and medians come from completed projects only. In-progress projects are counted in Projects but not averaged.",
+        "scrollHint": "Scroll sideways to see every column.",
+        "completedCount": "Completed: {{count}}",
+        "groups": {
+          "raw": "Raw totals",
+          "perSqm": "Per sq.m."
+        },
+        "columns": {
+          "cohort": "Size band",
+          "projects": "Projects",
+          "averageTotalCost": "Average total cost",
+          "medianTotalCost": "Median total cost",
+          "averageDurationDays": "Average duration (days)",
+          "averageCostPerSqm": "Average cost per sq.m.",
+          "averageDaysPerSqm": "Average days per sq.m."
+        },
+        "bands": {
+          "small": {
+            "label": "Small",
+            "range": "Under {{max}} sq.m."
+          },
+          "medium": {
+            "label": "Medium",
+            "range": "{{min}}–{{max}} sq.m., inclusive"
+          },
+          "large": {
+            "label": "Large",
+            "range": "Over {{min}} sq.m."
+          }
+        },
+        "noAreaTitle_one": "{{count}} project has no area recorded",
+        "noAreaTitle_other": "{{count}} projects have no area recorded",
+        "noAreaHint": "These projects are not in any size band, so they have no cohort averages. They still count in the portfolio totals."
+      },
+      "outliers": {
+        "hint": "Within each size band, every project is compared with the band average (completed projects only) for cost and duration, as raw totals and per sq.m. Only completed projects are ever flagged as outliers.",
+        "deviationKey": "Each figure is the difference from the band average, with its percentage. An arrow and the words above or below average show the direction.",
+        "rule": "A completed project is flagged when its cost per sq.m. or days per sq.m. is more than {{percent}}% above or below the band average.",
+        "tableLabel": "Deviation from the average, {{band}} projects",
+        "scrollHint": "Scroll sideways to see every column.",
+        "emptyBand": "No projects in this size band.",
+        "noAreaNote": "Projects with no area recorded are not in a size band, so they are not compared here.",
+        "notAvailable": "Not available",
+        "groups": {
+          "raw": "Raw totals",
+          "perSqm": "Per sq.m."
+        },
+        "columns": {
+          "project": "Project",
+          "status": "Status",
+          "cost": "Total cost",
+          "duration": "Duration (days)",
+          "costPerSqm": "Cost per sq.m.",
+          "daysPerSqm": "Days per sq.m.",
+          "flag": "Outlier"
+        },
+        "direction": {
+          "above": "above average",
+          "below": "below average",
+          "equal": "same as average"
+        },
+        "metrics": {
+          "costPerSqm": "Cost per sq.m.",
+          "daysPerSqm": "Days per sq.m."
+        },
+        "flag": {
+          "outlier": "Outlier",
+          "none": "Not flagged",
+          "off": "Flagging off"
+        },
+        "suppression": {
+          "title": "Outlier flagging is off for this size band",
+          "reasons": {
+            "insufficient_sample": "There are too few completed projects in this size band for an outlier label to mean anything. Flagging needs at least {{min}} completed projects. Deviations are still shown.",
+            "unknown": "Outlier flagging is not available for this size band. Deviations are still shown."
+          }
+        }
+      },
+      "empty": {
+        "noMatch": {
+          "title": "No projects match these filters",
+          "descriptionFiltered": "Try widening the date range or selecting more statuses, or go back to the default view.",
+          "descriptionDefault": "There are no projects in the default view (trailing 12 months, archived excluded). Widen the date range or include archived projects using the filters above.",
+          "reset": "Reset filters"
+        },
+        "noArea": {
+          "title": "No project has an area recorded",
+          "description": "Without an area, projects cannot be placed on the chart, grouped into size bands or compared for outliers. Add an area to your projects to make this report useful. The sooner it is captured, the fewer gaps the data will have.",
+          "action": "Add area: {{name}}",
+          "more": "Other projects with no area are listed below the chart."
+        },
+        "noBaseline": {
+          "title": "No completed projects yet",
+          "description": "No project in this view is completed, so there is no baseline to compare against yet. Averages, medians and outlier flags appear once projects with a recorded area are completed."
+        }
+      }
+    },
+    "project": {
+      "title": "Project report",
+      "loading": "Loading project report…",
+      "error": {
+        "title": "Couldn't load the project report",
+        "message": "Something went wrong while loading the report. Please try again.",
+        "retry": "Try again"
+      },
+      "notFound": {
+        "title": "Project not found",
+        "message": "This project report is not available. The project may have been removed."
+      },
+      "blocks": {
+        "header": "Project summary",
+        "progress": "Progress",
+        "milestones": "Milestones",
+        "budgetBurndown": "Budget burndown",
+        "timeBurndown": "Task burndown",
+        "spendByMilestone": "Spend by milestone",
+        "spendByCategory": "Spend by budget category"
+      },
+      "header": {
+        "noClient": "No client",
+        "startDate": "Start date",
+        "estimatedEndDate": "Estimated end date",
+        "actualEndDate": "Actual end date",
+        "actualCost": "Actual cost",
+        "estimatedBudget": "Estimated budget",
+        "varianceAbsolute": "Variance",
+        "variancePercent": "Variance (%)",
+        "health": {
+          "ok": {
+            "title": "On budget",
+            "message": "Actual cost is within 10% of the estimated budget or below it."
+          },
+          "warning": {
+            "title": "Budget alert",
+            "message": "Actual cost exceeds the estimated budget by more than 10%."
+          },
+          "critical": {
+            "title": "Critical alert",
+            "message": "Actual cost exceeds the estimated budget by more than 20%."
+          }
+        },
+        "resourcesExcluded": "Resource costs are excluded from actual cost and budget totals."
+      },
+      "progress": {
+        "milestone": {
+          "label": "Milestone completion",
+          "description": "Share of milestones marked completed, regardless of their size or cost.",
+          "detail": "{{completed}} of {{total}} milestones completed"
+        },
+        "costWeighted": {
+          "label": "Cost-weighted completion",
+          "description": "Actual cost of completed milestones as a share of the estimated budget.",
+          "unavailable": "Not available: the project has no estimated budget."
+        },
+        "hint": "These two figures measure different things and can legitimately differ. Milestone completion counts every milestone equally, so one finished milestone can read 100%. Cost-weighted completion weighs work by money and can exceed 100% when completed milestones have already cost more than the whole estimate."
+      },
+      "milestones": {
+        "columns": {
+          "milestone": "Milestone",
+          "targetDate": "Target date",
+          "completedDate": "Completed date",
+          "status": "Status",
+          "scheduleVariance": "Schedule variance",
+          "tasks": "Tasks",
+          "completedTasks": "Completed tasks",
+          "actualCost": "Actual cost"
+        },
+        "unassigned": "Unassigned",
+        "unassignedHint": "Cost on tasks and budget items that are not linked to any milestone.",
+        "empty": "This project has no milestones yet.",
+        "overdue": "Overdue",
+        "scrollHint": "Scroll horizontally to see all columns."
+      },
+      "budgetBurndown": {
+        "title": "Budget burndown",
+        "subtitle": "Remaining budget over time: the plan against realized spend.",
+        "yUnit": "Remaining budget",
+        "series": {
+          "planned": "Planned remaining",
+          "actual": "Actual remaining"
+        },
+        "empty": "There is no dated spend to chart yet. The burndown appears once the project has an estimated budget and spend with a date, such as completed tasks or dated budget items.",
+        "realized": {
+          "label": "Realized to date",
+          "description": "Cost of completed tasks and dated budget items. This is where the actual line ends."
+        },
+        "committed": {
+          "label": "Committed total",
+          "description": "All task and budget item cost, including tasks that are not completed yet. This matches the actual cost in the project summary."
+        },
+        "note": "The actual line does not reach the committed total because tasks without a completion date have no point on the timeline yet. Their cost is part of the committed total but not of the realized figure."
+      },
+      "timeBurndown": {
+        "title": "Task burndown",
+        "subtitle": "Remaining work over time, by number of tasks or by task value. Not a money burndown.",
+        "toggle": {
+          "label": "Burndown unit",
+          "count": "Task count",
+          "value": "Task value"
+        },
+        "series": {
+          "count": "Remaining task count",
+          "value": "Remaining task value"
+        },
+        "yUnit": {
+          "count": "Tasks not yet completed (number of tasks)",
+          "value": "Value of tasks not yet completed (currency)"
+        },
+        "empty": "There are no completed tasks to chart yet. The task burndown appears once at least one task has a completion date."
+      },
+      "spendByMilestone": {
+        "title": "Spend by milestone",
+        "subtitle": "Actual cost per milestone, including cost not linked to any milestone.",
+        "caption": "Covers all actual cost, tasks plus budget items, including cost not linked to any milestone (Unassigned). Slices add up to the total actual cost."
+      },
+      "spendByCategory": {
+        "title": "Spend by budget category",
+        "subtitle": "Actual cost of budget items per category. Items in Other are shown under their custom category name.",
+        "caption": "Covers budget items only, not task cost. These slices are not a share of the total actual cost in the milestone chart above."
+      }
     }
   }
 }
